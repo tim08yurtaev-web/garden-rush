@@ -844,36 +844,78 @@ function starRulesDescription(level) {
 
 
 /* =============================================================
-   2. ХРАНИЛИЩЕ ПРОГРЕССА (localStorage, без сервера/регистрации)
+   2. ХРАНИЛИЩЕ ПРОГРЕССА (localStorage + bridge.storage в Gem Space)
    ============================================================= */
 
 const STORAGE_KEY = 'gardenRushSave_v1';
+const HOST_STORAGE_KEY = 'gardenRushSave_v1';
 
 function defaultProgress() {
   return { unlockedLevel: 1, bestScore: {}, bestStars: {}, bestMoves: {}, soundOn: true,
     endlessRun: null, endlessBestScore: 0, endlessBestStages: 0, endlessIntroSeen: false, lastMapPage: 0, welcomeSeen: false };
 }
 
+// Копия сохранения в хранилище Gem Space: WebView может очистить localStorage,
+// а bridge.storage переживает очистку и доступен в мини-аппе.
+const HostStorage = {
+  bridge() {
+    const storage = window.GemSpaceBridge?.bridge?.storage;
+    return storage && typeof storage.get === 'function' && typeof storage.set === 'function'
+      ? storage : null;
+  },
+  available() { return Boolean(this.bridge()); },
+
+  async read() {
+    const bridge = this.bridge();
+    if (!bridge) return null;
+    try {
+      const response = await bridge.get({ key: HOST_STORAGE_KEY });
+      const value = response?.value;
+      return typeof value === 'string' && value ? JSON.parse(value) : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  lastValue: null,
+  write(raw) {
+    const bridge = this.bridge();
+    if (!bridge || raw === this.lastValue) return;
+    this.lastValue = raw;
+    try {
+      const request = bridge.set({ key: HOST_STORAGE_KEY, value: raw });
+      if (request && typeof request.catch === 'function') request.catch(() => {});
+    } catch (e) {}
+  },
+};
+
+function normalizeProgress(parsed) {
+  const loaded = Object.assign(defaultProgress(), parsed);
+  // Existing runs/records prove the player has already entered this mode.
+  loaded.endlessIntroSeen = parsed.endlessIntroSeen === true || Boolean(parsed.endlessRun) ||
+    Number(parsed.endlessBestScore) > 0 || Number(parsed.endlessBestStages) > 0;
+  // У старых сохранений нет страницы: открываем участок текущего уровня.
+  const latestLevel = Math.max(1, Math.min(LEVELS.length, Number(loaded.unlockedLevel) || 1));
+  loaded.lastMapPage = normalizeMapPage(Number.isInteger(parsed.lastMapPage)
+    ? parsed.lastMapPage : Math.floor((latestLevel - 1) / MAP_NODE_POSITIONS.length));
+  // Сохраняем видимые звёзды для старых сохранений, где рейтинг считался по очкам.
+  LEVELS.forEach((level) => {
+    if (level.id >= loaded.unlockedLevel || Object.prototype.hasOwnProperty.call(loaded.bestStars, level.id)) return;
+    const oldScore = Number(loaded.bestScore[level.id]) || 0;
+    loaded.bestStars[level.id] = Math.max(1, legacyStarsForScore(level, oldScore));
+  });
+  return loaded;
+}
+
+let progressHasLocalSave = false;
+
 function loadProgress() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultProgress();
     const parsed = JSON.parse(raw);
-    const loaded = Object.assign(defaultProgress(), parsed);
-    // Existing runs/records prove the player has already entered this mode.
-    loaded.endlessIntroSeen = parsed.endlessIntroSeen === true || Boolean(parsed.endlessRun) ||
-      Number(parsed.endlessBestScore) > 0 || Number(parsed.endlessBestStages) > 0;
-    // У старых сохранений нет страницы: открываем участок текущего уровня.
-    const latestLevel = Math.max(1, Math.min(LEVELS.length, Number(loaded.unlockedLevel) || 1));
-    loaded.lastMapPage = normalizeMapPage(Number.isInteger(parsed.lastMapPage)
-      ? parsed.lastMapPage : Math.floor((latestLevel - 1) / MAP_NODE_POSITIONS.length));
-    // Сохраняем видимые звёзды для старых сохранений, где рейтинг считался по очкам.
-    LEVELS.forEach((level) => {
-      if (level.id >= loaded.unlockedLevel || Object.prototype.hasOwnProperty.call(loaded.bestStars, level.id)) return;
-      const oldScore = Number(loaded.bestScore[level.id]) || 0;
-      loaded.bestStars[level.id] = Math.max(1, legacyStarsForScore(level, oldScore));
-    });
-    return loaded;
+    progressHasLocalSave = true;
+    return normalizeProgress(parsed);
   } catch (e) {
     console.warn('Не удалось прочитать сохранение, использую значения по умолчанию', e);
     return defaultProgress();
@@ -881,11 +923,48 @@ function loadProgress() {
 }
 
 function saveProgress(progress) {
+  let raw = null;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    raw = JSON.stringify(progress);
+    localStorage.setItem(STORAGE_KEY, raw);
   } catch (e) {
     console.warn('Не удалось сохранить прогресс', e);
   }
+  // До первого чтения из bridge.storage не пишем: иначе можно затереть
+  // сохранение хоста значениями по умолчанию.
+  if (raw && hostRestoreDone) HostStorage.write(raw);
+}
+
+// Если localStorage пуст (первый запуск в Gem Space или WebView его очистил),
+// поднимаем прогресс из хранилища хоста.
+let hostRestoreStarted = false;
+let hostRestoreDone = false;
+
+async function restoreHostProgress() {
+  if (hostRestoreStarted || !HostStorage.available()) return;
+  hostRestoreStarted = true;
+  const gameRunning = Board.level && $('screen-game').classList.contains('active');
+  if (progressHasLocalSave || gameRunning) {
+    hostRestoreDone = true;
+    if (!gameRunning) HostStorage.write(JSON.stringify(progress));
+    return;
+  }
+  const remote = await HostStorage.read();
+  hostRestoreDone = true;
+  if (!remote) return;
+  let restored;
+  try {
+    restored = normalizeProgress(remote);
+  } catch (e) {
+    return;
+  }
+  progress = restored;
+  saveProgress(progress);
+  Sound.on = progress.soundOn;
+  updateSoundButtons();
+  updateMenuProgress();
+  rememberMapPage(progress.lastMapPage);
+  if ($('screen-map').classList.contains('active')) renderLevelMap();
 }
 
 let progress = loadProgress();
@@ -983,6 +1062,9 @@ async function initGemSpaceBridge() {
   const app = window.GemSpaceBridge?.bridge?.app;
   if (!appShellReady || bridgeReadyStarted || typeof app?.ready !== 'function') return;
   bridgeReadyStarted = true;
+  // SDK грузится асинхронно: если он пришёл позже init(), прогресс
+  // из хранилища хоста поднимется именно здесь.
+  restoreHostProgress();
   try {
       await app.ready();
       console.log('Gem Space Bridge: приложение готово');
@@ -3756,6 +3838,7 @@ async function init() {
   // SDK onload handles late arrival; this call handles an already loaded SDK.
   appShellReady = true;
   initGemSpaceBridge();
+  await restoreHostProgress();
   if (window.GardenLoader) {
     await window.GardenLoader.load(startupImages(), {
       loading: currentLanguage === 'en' ? 'Loading the garden…' : 'Загружаем сад…',
