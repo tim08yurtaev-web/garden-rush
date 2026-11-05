@@ -53,7 +53,7 @@ const TEXT = {
     mapHome: 'В меню', mapTitle: 'Карта сада', mapPages: 'Переключение участка карты', previousArea: 'Предыдущий участок', nextArea: 'Следующий участок', area: 'Участок {current} из {total}',
     back: 'Назад', moves: 'Ходы', score: 'Очки',
     winTitle: 'Уровень пройден!', points: 'Очки', movesLeft: 'Осталось ходов', next: 'Далее',
-    loseTitle: 'Попробуй ещё!', loseText: 'Ходы закончились, цель не достигнута.', map: 'На карту', retry: 'Повторить',
+    loseTitle: 'Попробуй ещё!', map: 'На карту', retry: 'Повторить',
     close: 'Закрыть', goals: 'Цели', playLevel: 'Играть',
     lockedLevel: 'Уровень {id}, закрыт', level: 'Уровень',
     lockedToast: 'Сначала пройди предыдущий уровень 🌿',
@@ -119,7 +119,7 @@ const TEXT = {
     mapHome: 'Main menu', mapTitle: 'Garden Map', mapPages: 'Map area navigation', previousArea: 'Previous area', nextArea: 'Next area', area: 'Area {current} of {total}',
     back: 'Back', moves: 'Moves', score: 'Score',
     winTitle: 'Level complete!', points: 'Points', movesLeft: 'Moves left', next: 'Continue',
-    loseTitle: 'Try again!', loseText: 'Out of moves. Goal not reached.', map: 'Map', retry: 'Retry',
+    loseTitle: 'Try again!', map: 'Map', retry: 'Retry',
     close: 'Close', goals: 'Goals', playLevel: 'Play',
     lockedLevel: 'Level {id}, locked', level: 'Level',
     lockedToast: 'Complete the previous level first 🌿',
@@ -191,14 +191,9 @@ function specialName(special) {
   return t(keys[special] || 'specialRocket');
 }
 
-const GEM_TYPES = {
-  apple:    { id: 'apple',    emoji: '🍎', name: 'яблоко',   namePlural: 'яблок'      },
-  corn:     { id: 'corn',     emoji: '🌽', name: 'кукуруза', namePlural: 'кукурузин'  },
-  cucumber: { id: 'cucumber', emoji: '🥒', name: 'огурец',   namePlural: 'огурцов'    },
-  berry:    { id: 'berry',    emoji: '🫐', name: 'ягода',    namePlural: 'ягод'       },
-  eggplant: { id: 'eggplant', emoji: '🍆', name: 'баклажан', namePlural: 'баклажанов' },
-};
-const GEM_IDS = Object.keys(GEM_TYPES);
+const GEM_IDS = ['apple', 'corn', 'cucumber', 'berry', 'eggplant'];
+// Значение важно только как признак известного типа; имена берутся из TEXT.
+const GEM_TYPES = Object.fromEntries(GEM_IDS.map((id) => [id, { id }]));
 
 // Цвета искр при уничтожении — совпадают с цветами элементов в style.css
 const SPARKLE_COLORS = {
@@ -216,13 +211,6 @@ const SPECIAL_IMAGES = {
   pumpkin: 'assets/gems/pumpkin.png?v=20261020c',
   butterfly: 'assets/gems/butterfly.png?v=20261020c',
   rainbow: 'assets/gems/rainbow-flower.png?v=20261020c',
-};
-const SPECIAL_NAMES = {
-  'rocket-row': 'цветочная ракета',
-  'rocket-col': 'цветочная ракета',
-  pumpkin: 'тыква',
-  butterfly: 'бабочка',
-  rainbow: 'радужный цветок',
 };
 
 const BOARD_SIZE = 8;
@@ -988,6 +976,8 @@ Sound.on = progress.soundOn;
 
 let appShellReady = false;
 let bridgeReadyStarted = false;
+let bridgeReadyAttempts = 0;
+const BRIDGE_READY_MAX_ATTEMPTS = 5;
 
 async function initGemSpaceBridge() {
   const app = window.GemSpaceBridge?.bridge?.app;
@@ -997,6 +987,14 @@ async function initGemSpaceBridge() {
       await app.ready();
       console.log('Gem Space Bridge: приложение готово');
   } catch (e) {
+    // Gem Space считает мини-апп незагруженным, если app.ready() не прошёл,
+    // поэтому несколько раз пробуем снова, пока хост не будет готов.
+    bridgeReadyStarted = false;
+    bridgeReadyAttempts += 1;
+    if (bridgeReadyAttempts < BRIDGE_READY_MAX_ATTEMPTS) {
+      setTimeout(initGemSpaceBridge, 400 * bridgeReadyAttempts);
+      return;
+    }
     console.warn('Gem Space Bridge: не удалось вызвать app.ready()', e);
   }
 }
@@ -1151,9 +1149,13 @@ function fitLevelMap() {
   container.style.setProperty('--map-node-size', `${Math.max(36, Math.min(46, 941 * scale * 0.13))}px`);
 }
 
+// Последняя страница карты — зимний участок с бесконечным садом.
+function lastMapPage() {
+  return Math.max(0, Math.ceil(LEVELS.length / MAP_NODE_POSITIONS.length) - 1);
+}
+
 function normalizeMapPage(page) {
-  const lastPage = Math.max(0, Math.ceil(LEVELS.length / MAP_NODE_POSITIONS.length) - 1);
-  return Math.max(0, Math.min(lastPage, Number.isInteger(page) ? page : 0));
+  return Math.max(0, Math.min(lastMapPage(), Number.isInteger(page) ? page : 0));
 }
 
 function rememberMapPage(page) {
@@ -1178,7 +1180,7 @@ function renderLevelMap() {
   rememberMapPage(currentMapPage);
   const background = MAP_PAGE_BACKGROUNDS[currentMapPage] || MAP_PAGE_BACKGROUNDS[MAP_PAGE_BACKGROUNDS.length - 1];
   $('map-page-label').textContent = t('area', { current: currentMapPage + 1, total: mapPages });
-  container.classList.toggle('winter-map', currentMapPage === 3);
+  container.classList.toggle('winter-map', currentMapPage === lastMapPage());
   $('btn-map-prev').disabled = currentMapPage === 0;
   $('btn-map-next').disabled = currentMapPage >= mapPages - 1;
 
@@ -1240,7 +1242,7 @@ function renderLevelMap() {
     container.appendChild(node);
   });
   // Ледяная пещера у финиша зимнего участка ведёт в бесконечный сад.
-  if (currentMapPage === 3) {
+  if (currentMapPage === lastMapPage()) {
     const endless = document.createElement('button');
     endless.id = 'btn-endless-mode';
     endless.type = 'button';
@@ -1340,11 +1342,13 @@ function makeGoalIcon(goal) {
 }
 
 let pendingLevelId = null;
+let levelInfoReturnFocus = null;
 
 function openLevelInfo(levelId) {
   const level = LEVELS.find((l) => l.id === levelId);
   if (!level) return;
   pendingLevelId = levelId;
+  levelInfoReturnFocus = document.activeElement;
 
   $('level-info-title').textContent = levelTitle(level.id).toUpperCase();
   const bestStars = progress.bestStars[levelId] || 0;
@@ -1365,11 +1369,18 @@ function openLevelInfo(levelId) {
   });
 
   $('modal-level-info').classList.remove('hidden');
+  $('btn-level-info-play').focus({ preventScroll: true });
 }
 
 function closeLevelInfo() {
   $('modal-level-info').classList.add('hidden');
   pendingLevelId = null;
+  // Возвращаем фокус туда, откуда окно открыли (если элемент ещё на экране).
+  if (levelInfoReturnFocus && document.contains(levelInfoReturnFocus) &&
+      levelInfoReturnFocus.offsetParent !== null) {
+    levelInfoReturnFocus.focus({ preventScroll: true });
+  }
+  levelInfoReturnFocus = null;
 }
 
 
@@ -1385,7 +1396,7 @@ function closeLevelInfo() {
 // Бесконечный режим использует тот же движок. Сохраняем только устойчивое
 // поле между ходами: закрытие во время каскада вернёт к началу этого хода.
 const Endless = {
-  unlocked() { return progress.unlockedLevel > 40; },
+  unlocked() { return progress.unlockedLevel > LEVELS.length; },
   moveReward(stage) { return 6; },
 
   level(stage, board = null) {
@@ -1443,7 +1454,7 @@ const Endless = {
     if (run) level.goals = run.goals.map(goal => ({ ...goal }));
     ['modal-endless-info', 'modal-endless-result', 'modal-win', 'modal-lose', 'modal-level-info']
       .forEach(id => $(id).classList.add('hidden'));
-    rememberMapPage(3);
+    rememberMapPage(lastMapPage());
     showScreen('screen-game');
     Board.start(level, run);
     this.save();
@@ -3508,7 +3519,9 @@ const Board = {
     $('win-record-badge').textContent = newRecord ? t('newRecord') : '';
     $('win-record-badge').classList.toggle('visible', newRecord);
     $('win-best-record').textContent = t('bestRecord', { score: formatNumber(progress.bestScore[levelId] || this.score), moves: progress.bestMoves[levelId] ?? this.moves });
-    $('win-star-hint').textContent = nextStarDescription(this.level, earnedStars);
+    $('win-star-hint').textContent = levelId === LEVELS.length
+      ? t('allLevels')
+      : nextStarDescription(this.level, earnedStars);
   },
 
   onLose() {
@@ -3593,6 +3606,23 @@ function goToMap() {
   fitLevelMap();
 }
 
+// Держим Tab внутри модального окна, чтобы фокус не уходил на фон.
+function trapModalFocus(event, modalId) {
+  if (event.key !== 'Tab') return;
+  const focusable = [...$(modalId).querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => el.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 function bindGlobalUI() {
   $('btn-game-help').addEventListener('click', () => {
     if (Board.busy) { showToast(t('waitMove')); return; }
@@ -3607,6 +3637,8 @@ function bindGlobalUI() {
     }
   });
   $('btn-endless-close').addEventListener('click', closeEndlessInfo);
+  $('modal-win').addEventListener('keydown', (event) => trapModalFocus(event, 'modal-win'));
+  $('modal-lose').addEventListener('keydown', (event) => trapModalFocus(event, 'modal-lose'));
   $('modal-endless-info').addEventListener('click', (event) => {
     if (event.target === event.currentTarget) closeEndlessInfo();
   });
@@ -3622,7 +3654,7 @@ function bindGlobalUI() {
   $('btn-endless-retry').addEventListener('click', () => Endless.start(false));
   $('btn-endless-map').addEventListener('click', () => {
     $('modal-endless-result').classList.add('hidden');
-    currentMapPage = 3;
+    rememberMapPage(lastMapPage());
     goToMap();
   });
   $('victory-finale').addEventListener('click', () => Board.finishVictoryFinale());
@@ -3660,7 +3692,8 @@ function bindGlobalUI() {
       fitLevelMap();
       openLevelInfo(nextId);
     } else {
-      currentMapPage = 2;
+      // Последний уровень пройден — ведём на зимний участок с бесконечным садом.
+      rememberMapPage(lastMapPage());
       goToMap();
       enterEndlessMode(true);
     }
@@ -3689,6 +3722,10 @@ function bindGlobalUI() {
   // клик по затемнённому фону (не по самой карточке) закрывает окно уровня
   $('modal-level-info').addEventListener('click', (e) => {
     if (e.target === e.currentTarget) closeLevelInfo();
+  });
+  $('modal-level-info').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { closeLevelInfo(); return; }
+    trapModalFocus(event, 'modal-level-info');
   });
 
   // На первое пользовательское нажатие "прогреваем" аудио-контекст
