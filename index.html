@@ -26,7 +26,7 @@
   @media (prefers-reduced-motion: reduce) { #loading-fill { transition: none; } }
 </style>
 <link rel="preload" href="assets/fonts/baloo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261108a">
+<link rel="stylesheet" href="style.css?v=20261108b">
 </head>
 <body class="is-loading">
 
@@ -85,6 +85,24 @@
     </nav>
     <div class="map-viewport" id="map-viewport">
       <div class="map-path" id="map-path"><!-- уровни рендерятся через JS --></div>
+    </div>
+    <div class="booster-shelf" id="booster-shelf" role="group" aria-label="Предметы" data-i18n-aria="boosters">
+      <div class="shelf-booster booster-btn empty" id="shelf-shovel" data-booster="shovel" role="img" aria-label="Лопата · 0">
+        <span class="booster-count" id="shelf-count-shovel">0</span>
+      </div>
+      <div class="shelf-booster booster-btn empty" id="shelf-rake" data-booster="rake" role="img" aria-label="Грабли · 0">
+        <span class="booster-count" id="shelf-count-rake">0</span>
+      </div>
+      <div class="shelf-booster booster-btn empty" id="shelf-hammer" data-booster="hammer" role="img" aria-label="Молот · 0">
+        <span class="booster-count" id="shelf-count-hammer">0</span>
+      </div>
+      <div class="shelf-booster booster-btn empty" id="shelf-watering" data-booster="watering" role="img" aria-label="Лейка · 0">
+        <span class="booster-count" id="shelf-count-watering">0</span>
+      </div>
+      <button class="booster-btn booster-pack shelf-pack empty" id="map-star-pack" type="button" aria-label="Звёздные награды: 0" title="Звёздные награды: 0">
+        <span class="booster-pack-star" aria-hidden="true">⭐</span>
+        <span class="booster-count" id="map-star-pack-count">0</span>
+      </button>
     </div>
   </section>
 
@@ -146,10 +164,6 @@
         <button class="booster-btn" id="booster-watering" type="button" aria-label="Лейка" title="Лейка" aria-pressed="false">
           <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9h10v10H5z"/><path d="M15 12l5-4v6l-5 2"/><path d="M8 9V6h5v3"/><path d="M8 19v2"/><path d="M12 19v2"/></svg>
           <span class="booster-count" id="booster-count-watering">1</span>
-        </button>
-        <button class="booster-btn booster-pack hidden" id="booster-star-pack" type="button" aria-label="Звёздная награда" title="Звёздная награда">
-          <span class="booster-pack-star" aria-hidden="true">⭐</span>
-          <span class="booster-count" id="booster-star-pack-count">0</span>
         </button>
       </div>
       <button class="game-help hidden" id="btn-game-help" type="button" aria-label="Как играть" title="Как играть" data-i18n-aria="howToPlay" data-i18n-title="howToPlay">?</button>
@@ -283,6 +297,6 @@
 
 <script async src="https://cdn.jsdelivr.net/npm/@gemspace/gem-bridge-sdk@1.1.0/index.global.js" integrity="sha384-6sIzxZOY0zcCTVvOY+3xXp0jrq1/aQwovaJx8v/BNr4hOTJqSK/dJxxWL/8J6hcR" crossorigin="anonymous" onload="if(window.initGemSpaceBridge) window.initGemSpaceBridge()"></script>
 <script src="loader.js?v=20261108"></script>
-<script src="game.js?v=20261108" onerror="window.GardenLoader.showBootError()"></script>
+<script src="game.js?v=20261108b" onerror="window.GardenLoader.showBootError()"></script>
 </body>
 </html>

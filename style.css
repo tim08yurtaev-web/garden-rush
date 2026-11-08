@@ -657,6 +657,21 @@ button {
   padding: 8px 14px 10px;
   z-index: 2;
 }
+.booster-shelf {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+  background: #fff8eaf5;
+  border-top: 2px solid #fffdf3;
+  box-shadow: 0 -4px 0 #55744c26;
+  position: relative;
+  z-index: 2;
+}
+.shelf-booster { cursor: default; flex: 0 0 auto; }
+.shelf-pack { margin-left: 6px; flex: 0 0 auto; }
 .booster-bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .booster-btn {
   position: relative;

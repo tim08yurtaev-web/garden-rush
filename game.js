@@ -57,6 +57,7 @@ const TEXT = {
     boosterEmpty: 'Заряды закончились', boosterSelect: 'Выбери клетку для предмета «{name}»', boosterCancel: 'Предмет отменён',
     boosterWait: 'Дождись окончания хода', boosterTutorial: 'В обучении предметы недоступны',
     boosterFlowerOnly: 'Лейку можно применить только на свободной клумбе', boosterNoSpace: 'Запас предметов полон',
+    boosterNoPacks: 'Пока нет звёздных наград',
     boosterInvalid: 'Сюда предмет применить нельзя',
     boosterEarned: 'Награда: +1 «{name}»',
     boosterStarPackCount: 'Звёздных наград: {count}', boosterChoiceTitle: 'Выбери предмет',
@@ -135,6 +136,7 @@ const TEXT = {
     boosterEmpty: 'No charges left', boosterSelect: 'Pick a tile for {name}', boosterCancel: 'Power-up cancelled',
     boosterWait: 'Wait for the move to finish', boosterTutorial: 'Power-ups are unavailable during the tutorial',
     boosterFlowerOnly: 'The watering can only be used on an empty flowerbed', boosterNoSpace: 'Power-up storage is full',
+    boosterNoPacks: 'No star rewards yet',
     boosterInvalid: 'This power-up cannot be used here',
     boosterEarned: 'Reward: +1 {name}',
     boosterStarPackCount: 'Star rewards: {count}', boosterChoiceTitle: 'Choose a power-up',
@@ -1384,6 +1386,7 @@ function renderLevelMap() {
   const background = MAP_PAGE_BACKGROUNDS[currentMapPage] || MAP_PAGE_BACKGROUNDS[MAP_PAGE_BACKGROUNDS.length - 1];
   $('map-page-label').textContent = t('area', { current: currentMapPage + 1, total: mapPages });
   updateEndlessEntry();
+  renderMapBoosters();
   container.classList.toggle('winter-map', currentMapPage === lastMapPage());
   $('btn-map-prev').disabled = currentMapPage === 0;
   $('btn-map-next').disabled = currentMapPage >= mapPages - 1;
@@ -1533,9 +1536,37 @@ function renderBoosterChoice() {
   });
 }
 
+function renderMapBoosters() {
+  BOOSTER_IDS.forEach((id) => {
+    const item = $('shelf-' + id);
+    if (!item) return;
+    const count = Number(progress.boosters?.[id]) || 0;
+    item.classList.toggle('empty', count <= 0);
+    const countEl = $('shelf-count-' + id);
+    if (countEl) countEl.textContent = count;
+    const label = boosterName(id) + ' · ' + count;
+    item.setAttribute('aria-label', label);
+    item.title = label;
+    if (!item.querySelector('svg')) {
+      const source = $('booster-' + id)?.querySelector('svg');
+      if (source) item.prepend(source.cloneNode(true));
+    }
+  });
+  const pack = $('map-star-pack');
+  if (!pack) return;
+  const packs = Number(progress.starPacks) || 0;
+  pack.classList.toggle('empty', packs <= 0);
+  pack.setAttribute('aria-disabled', String(packs <= 0));
+  const packCount = $('map-star-pack-count');
+  if (packCount) packCount.textContent = packs;
+  const label = t('boosterStarPackCount', { count: packs });
+  pack.setAttribute('aria-label', label);
+  pack.title = label;
+}
+
 function openBoosterChoice() {
   if (Board.busy) { showToast(t('boosterWait')); return; }
-  if ((Number(progress.starPacks) || 0) <= 0) return;
+  if ((Number(progress.starPacks) || 0) <= 0) { showToast(t('boosterNoPacks')); return; }
   boosterChoiceReturnFocus = document.activeElement || null;
   renderBoosterChoice();
   $('modal-booster-choice').classList.remove('hidden');
@@ -1565,6 +1596,7 @@ function chooseStarBooster(id) {
   }
   saveProgress(progress);
   Board.renderBoosters();
+  renderMapBoosters();
   closeBoosterChoice();
   showToast(t('boosterEarned', { name: boosterName(id) }), 2200);
 }
@@ -3856,16 +3888,6 @@ const Board = {
       btn.setAttribute('aria-label', label);
       btn.title = label;
     });
-    const pack = $('booster-star-pack');
-    if (pack) {
-      const packs = Number(progress.starPacks) || 0;
-      pack.classList.toggle('hidden', endless || packs <= 0);
-      const packCount = $('booster-star-pack-count');
-      if (packCount) packCount.textContent = packs;
-      const label = t('boosterStarPackCount', { count: packs });
-      pack.setAttribute('aria-label', label);
-      pack.title = label;
-    }
     const bar = $('booster-bar');
     if (bar) {
       bar.classList.toggle('endless', endless);
@@ -4202,7 +4224,7 @@ function bindGlobalUI() {
   BOOSTER_IDS.forEach((id) => {
     $('booster-' + id).addEventListener('click', () => Board.toggleBooster(id));
   });
-  $('booster-star-pack').addEventListener('click', openBoosterChoice);
+  $('map-star-pack').addEventListener('click', openBoosterChoice);
   $('btn-booster-choice-close').addEventListener('click', closeBoosterChoice);
   $('modal-booster-choice').addEventListener('click', (event) => {
     if (event.target === event.currentTarget) closeBoosterChoice();
