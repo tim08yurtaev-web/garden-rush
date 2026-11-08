@@ -26,7 +26,7 @@
   @media (prefers-reduced-motion: reduce) { #loading-fill { transition: none; } }
 </style>
 <link rel="preload" href="assets/fonts/baloo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261108">
+<link rel="stylesheet" href="style.css?v=20261108a">
 </head>
 <body class="is-loading">
 
@@ -121,37 +121,38 @@
           <span class="hud-stat-value" id="hud-score">0</span>
         </div>
       </div>
-      <div class="hud-row hud-boosters">
-        <div class="booster-bar" id="booster-bar" role="toolbar" aria-label="Предметы" data-i18n-aria="boosters">
-          <button class="booster-btn" id="booster-shovel" type="button" aria-label="Лопата" title="Лопата" aria-pressed="false">
-            <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3l7 7-2 2-7-7z"/><path d="M12.5 8.5l3 3L9 18H5v-4z"/></svg>
-            <span class="booster-count" id="booster-count-shovel">1</span>
-          </button>
-          <button class="booster-btn" id="booster-rake" type="button" aria-label="Грабли" title="Грабли" aria-pressed="false">
-            <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20L19 6"/><path d="M14 3h7v7"/><path d="M5 20l-2 2"/><path d="M9 16l-2 2"/><path d="M13 12l-2 2"/></svg>
-            <span class="booster-count" id="booster-count-rake">1</span>
-          </button>
-          <button class="booster-btn" id="booster-hammer" type="button" aria-label="Молот" title="Молот" aria-pressed="false">
-            <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v7h-6z"/><path d="M12 10l-8 8 2 2 8-8"/></svg>
-            <span class="booster-count" id="booster-count-hammer">1</span>
-          </button>
-          <button class="booster-btn" id="booster-watering" type="button" aria-label="Лейка" title="Лейка" aria-pressed="false">
-            <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9h10v10H5z"/><path d="M15 12l5-4v6l-5 2"/><path d="M8 9V6h5v3"/><path d="M8 19v2"/><path d="M12 19v2"/></svg>
-            <span class="booster-count" id="booster-count-watering">1</span>
-          </button>
-          <button class="booster-btn booster-pack hidden" id="booster-star-pack" type="button" aria-label="Звёздная награда" title="Звёздная награда">
-            <span class="booster-pack-star" aria-hidden="true">⭐</span>
-            <span class="booster-count" id="booster-star-pack-count">0</span>
-          </button>
-        </div>
-      </div>
     </header>
 
-    <button class="game-help hidden" id="btn-game-help" type="button" aria-label="Как играть" title="Как играть" data-i18n-aria="howToPlay" data-i18n-title="howToPlay">?</button>
     <div class="tutorial-hint hidden" id="tutorial-hint" role="status" aria-live="polite"></div>
 
     <div class="board-wrap">
       <div class="board-grid" id="board-grid"></div>
+    </div>
+
+    <div class="booster-dock">
+      <div class="booster-bar" id="booster-bar" role="toolbar" aria-label="Предметы" data-i18n-aria="boosters">
+        <button class="booster-btn" id="booster-shovel" type="button" aria-label="Лопата" title="Лопата" aria-pressed="false">
+          <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3l7 7-2 2-7-7z"/><path d="M12.5 8.5l3 3L9 18H5v-4z"/></svg>
+          <span class="booster-count" id="booster-count-shovel">1</span>
+        </button>
+        <button class="booster-btn" id="booster-rake" type="button" aria-label="Грабли" title="Грабли" aria-pressed="false">
+          <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20L19 6"/><path d="M14 3h7v7"/><path d="M5 20l-2 2"/><path d="M9 16l-2 2"/><path d="M13 12l-2 2"/></svg>
+          <span class="booster-count" id="booster-count-rake">1</span>
+        </button>
+        <button class="booster-btn" id="booster-hammer" type="button" aria-label="Молот" title="Молот" aria-pressed="false">
+          <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v7h-6z"/><path d="M12 10l-8 8 2 2 8-8"/></svg>
+          <span class="booster-count" id="booster-count-hammer">1</span>
+        </button>
+        <button class="booster-btn" id="booster-watering" type="button" aria-label="Лейка" title="Лейка" aria-pressed="false">
+          <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9h10v10H5z"/><path d="M15 12l5-4v6l-5 2"/><path d="M8 9V6h5v3"/><path d="M8 19v2"/><path d="M12 19v2"/></svg>
+          <span class="booster-count" id="booster-count-watering">1</span>
+        </button>
+        <button class="booster-btn booster-pack hidden" id="booster-star-pack" type="button" aria-label="Звёздная награда" title="Звёздная награда">
+          <span class="booster-pack-star" aria-hidden="true">⭐</span>
+          <span class="booster-count" id="booster-star-pack-count">0</span>
+        </button>
+      </div>
+      <button class="game-help hidden" id="btn-game-help" type="button" aria-label="Как играть" title="Как играть" data-i18n-aria="howToPlay" data-i18n-title="howToPlay">?</button>
     </div>
 
     <button class="victory-finale hidden" id="victory-finale" type="button">

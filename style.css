@@ -648,7 +648,15 @@ button {
 .endless-entry { font-size: 24px; font-weight: 900; line-height: 1; }
 .endless-entry.locked { font-size: 18px; color: var(--text-soft); opacity: .85; }
 
-.hud-boosters { justify-content: center; padding-top: 2px; }
+.booster-dock {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 14px 10px;
+  z-index: 2;
+}
 .booster-bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .booster-btn {
   position: relative;
@@ -1431,12 +1439,10 @@ button {
 .welcome-rules .welcome-controls { margin-top: 6px; font-size: 0.9em; color: #70634e; }
 .welcome-card > .btn { width: 100%; }
 .game-help {
-  position: absolute;
-  right: calc(8px + env(safe-area-inset-right));
-  bottom: calc(6px + env(safe-area-inset-bottom));
-  z-index: 4;
-  width: 44px;
-  height: 44px;
+  position: static;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -1445,12 +1451,11 @@ button {
   background: var(--cream);
   color: #426326;
   font: inherit;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   cursor: pointer;
 }
 .game-help.hidden { display: none; }
-#screen-game:has(.game-help:not(.hidden)) .board-wrap { padding-bottom: 56px; }
 .game-help:focus-visible { outline: 3px solid #426326; outline-offset: 2px; }
 .game-help:hover { background: #edf4dc; }
 
@@ -1973,6 +1978,15 @@ button {
   border-top: 0;
   box-shadow: 0 4px 0 #55744c26;
 }
+.booster-dock {
+  width: min(100%, 590px);
+  align-self: center;
+  background: #fff8eaf5;
+  border-radius: 24px 24px 0 0;
+  border: 2px solid #fffdf3;
+  border-bottom: 0;
+  box-shadow: 0 -4px 0 #55744c26;
+}
 .hud-level-title { background: transparent; box-shadow: none; color: #34533a; }
 .hud-goals { gap: 6px; }
 .goal-chip { border: 1px solid #d9ddbd; background: #f6efd9; border-radius: 14px; box-shadow: none; }
@@ -2006,5 +2020,6 @@ button {
 .tutorial-hint { background: #fff8eaf5; color: #405e3a; border-color: #d6dfb8; box-shadow: none; }
 @media (max-height: 700px) {
   .hud { border-radius: 0 0 16px 16px; }
+  .booster-dock { border-radius: 16px 16px 0 0; }
   .hud-stat { padding: 2px 10px; }
 }
