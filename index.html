@@ -26,7 +26,7 @@
   @media (prefers-reduced-motion: reduce) { #loading-fill { transition: none; } }
 </style>
 <link rel="preload" href="assets/fonts/baloo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261020c">
+<link rel="stylesheet" href="style.css?v=20261108">
 </head>
 <body class="is-loading">
 
@@ -73,6 +73,7 @@
       <button class="icon-btn" id="btn-map-home" aria-label="В меню" title="В меню" data-i18n-aria="mapHome" data-i18n-title="mapHome">🏠</button>
       <h2 class="topbar-title" data-i18n="mapTitle">Карта сада</h2>
       <div class="topbar-actions">
+        <button class="icon-btn endless-entry" id="btn-endless-entry" aria-label="Бесконечный сад" title="Бесконечный сад" data-i18n-aria="endlessTitle" data-i18n-title="endlessTitle">∞</button>
         <button class="icon-btn language-btn" id="btn-language-map" aria-label="Сменить язык на английский" title="Сменить язык на английский">EN</button>
         <button class="icon-btn" id="btn-sound-map" aria-label="Звук" title="Звук" data-i18n-aria="sound" data-i18n-title="sound">🔊</button>
       </div>
@@ -118,6 +119,30 @@
         <div class="hud-stat">
           <span class="hud-stat-label" data-i18n="score">Очки</span>
           <span class="hud-stat-value" id="hud-score">0</span>
+        </div>
+      </div>
+      <div class="hud-row hud-boosters">
+        <div class="booster-bar" id="booster-bar" role="toolbar" aria-label="Предметы" data-i18n-aria="boosters">
+          <button class="booster-btn" id="booster-shovel" type="button" aria-label="Лопата" title="Лопата" aria-pressed="false">
+            <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3l7 7-2 2-7-7z"/><path d="M12.5 8.5l3 3L9 18H5v-4z"/></svg>
+            <span class="booster-count" id="booster-count-shovel">1</span>
+          </button>
+          <button class="booster-btn" id="booster-rake" type="button" aria-label="Грабли" title="Грабли" aria-pressed="false">
+            <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20L19 6"/><path d="M14 3h7v7"/><path d="M5 20l-2 2"/><path d="M9 16l-2 2"/><path d="M13 12l-2 2"/></svg>
+            <span class="booster-count" id="booster-count-rake">1</span>
+          </button>
+          <button class="booster-btn" id="booster-hammer" type="button" aria-label="Молот" title="Молот" aria-pressed="false">
+            <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h6v7h-6z"/><path d="M12 10l-8 8 2 2 8-8"/></svg>
+            <span class="booster-count" id="booster-count-hammer">1</span>
+          </button>
+          <button class="booster-btn" id="booster-watering" type="button" aria-label="Лейка" title="Лейка" aria-pressed="false">
+            <svg class="booster-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9h10v10H5z"/><path d="M15 12l5-4v6l-5 2"/><path d="M8 9V6h5v3"/><path d="M8 19v2"/><path d="M12 19v2"/></svg>
+            <span class="booster-count" id="booster-count-watering">1</span>
+          </button>
+          <button class="booster-btn booster-pack hidden" id="booster-star-pack" type="button" aria-label="Звёздная награда" title="Звёздная награда">
+            <span class="booster-pack-star" aria-hidden="true">⭐</span>
+            <span class="booster-count" id="booster-star-pack-count">0</span>
+          </button>
         </div>
       </div>
     </header>
@@ -168,6 +193,7 @@
     <div class="win-record-badge" id="win-record-badge" aria-live="polite"></div>
     <div class="stars-row" id="win-stars"><!-- звёзды рендерятся через JS --></div>
     <p class="star-hint" id="win-star-hint"></p>
+    <p class="win-booster-hint hidden" id="win-booster-hint"></p>
     <div class="win-breakdown">
       <div><span data-i18n="baseScore">За игру</span><b id="win-base-score">0</b></div>
       <div><span data-i18n="specialBonus">Финальные усилители</span><b id="win-special-bonus">+0</b></div>
@@ -212,6 +238,16 @@
   </div>
 </div>
 
+<div class="modal-overlay hidden" id="modal-booster-choice" role="dialog" aria-modal="true" aria-labelledby="booster-choice-title">
+  <div class="modal-card">
+    <div class="modal-emoji">⭐</div>
+    <h3 class="modal-title" id="booster-choice-title" data-i18n="boosterChoiceTitle">Выбери предмет</h3>
+    <p class="modal-text" id="booster-choice-hint" data-i18n="boosterChoiceHint">Каждые 5 новых звёзд дают один заряд на выбор.</p>
+    <div class="booster-choice-list" id="booster-choice-list"><!-- предметы рендерятся через JS --></div>
+    <button class="btn btn-secondary" id="btn-booster-choice-close" data-i18n="boosterChoiceClose">Закрыть</button>
+  </div>
+</div>
+
 <!-- Gem Space Bridge SDK -->
 <div class="modal-overlay hidden" id="modal-endless-info" role="dialog" aria-modal="true" aria-labelledby="endless-title" aria-describedby="endless-description">
   <div class="modal-card">
@@ -245,7 +281,7 @@
 </div>
 
 <script async src="https://cdn.jsdelivr.net/npm/@gemspace/gem-bridge-sdk@1.1.0/index.global.js" integrity="sha384-6sIzxZOY0zcCTVvOY+3xXp0jrq1/aQwovaJx8v/BNr4hOTJqSK/dJxxWL/8J6hcR" crossorigin="anonymous" onload="if(window.initGemSpaceBridge) window.initGemSpaceBridge()"></script>
-<script src="loader.js"></script>
-<script src="game.js?v=20261105" onerror="window.GardenLoader.showBootError()"></script>
+<script src="loader.js?v=20261108"></script>
+<script src="game.js?v=20261108" onerror="window.GardenLoader.showBootError()"></script>
 </body>
 </html>

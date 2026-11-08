@@ -17,20 +17,26 @@
     const task = new Promise((resolve, reject) => {
       const img = new Image();
       let settled = false;
+      let decodeTimer = null;
       const finish = error => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        clearTimeout(decodeTimer);
         img.onload = img.onerror = null;
         if (error) reject(error);
         else { loaded.set(url, img); resolve(); }
       };
       const timer = setTimeout(() => finish(new Error('Image timeout: ' + url)), 30000);
-      img.onload = async () => {
-        try {
-          if (img.decode) await img.decode();
+      img.onload = () => {
+        // decode() is only a smoothness hint: some browsers never settle it
+        // while the window is hidden, so do not block the whole game on it.
+        decodeTimer = setTimeout(() => finish(), 2000);
+        if (img.decode) {
+          img.decode().then(() => finish(), () => finish());
+        } else {
           finish();
-        } catch (error) { finish(error); }
+        }
       };
       img.onerror = () => finish(new Error('Image failed: ' + url));
       img.src = url;
