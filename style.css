@@ -765,6 +765,7 @@ button {
   text-align: left;
 }
 .booster-choice:disabled { opacity: .45; filter: grayscale(.5); }
+.booster-choice-static { cursor: default; }
 .booster-choice-icon { display: inline-flex; flex: 0 0 auto; }
 .booster-choice-icon svg {
   width: 28px;

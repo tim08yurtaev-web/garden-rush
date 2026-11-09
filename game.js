@@ -71,6 +71,9 @@ const TEXT = {
     boosterTutorialWrong: 'Сначала используй подсвеченный предмет.',
     boosterUnlocked: '«{name}» теперь в твоём наборе!',
     boosterNoUnlocked: 'Предметы откроются по мере прохождения уровней.',
+    boosterUpdateTitle: 'В саду появились предметы!',
+    boosterUpdateText: 'Предметы теперь открываются по мере прохождения. Твой прогресс учтён: эти помощники уже доступны, заряды начислены.',
+    boosterUpdateClose: 'Отлично',
     starPackEarned: 'Звёздная награда: +{count} на выбор!', starPackAvailable: 'Звёздные награды: {count}. Выбери предмет в панели.',
     endlessAdvanceWithBooster: 'Задание выполнено! +{moves} ходов. Награда: +1 «{name}»',
     endlessUnlockToast: 'Бесконечный сад откроется на 10-м уровне.',
@@ -158,6 +161,9 @@ const TEXT = {
     boosterTutorialWrong: 'Use the highlighted power-up first.',
     boosterUnlocked: '{name} is now in your kit!',
     boosterNoUnlocked: 'Power-ups unlock as you progress through levels.',
+    boosterUpdateTitle: 'New power-ups in the garden!',
+    boosterUpdateText: 'Power-ups now unlock as you progress. Your progress is saved: these tools are already available and their charges are in your kit.',
+    boosterUpdateClose: 'Great',
     starPackEarned: 'Star reward: +{count} to choose!', starPackAvailable: 'Star rewards: {count}. Choose a power-up in the panel.',
     endlessAdvanceWithBooster: 'Task complete! +{moves} moves. Reward: +1 {name}',
     endlessUnlockToast: 'Endless Garden unlocks at level 10.',
@@ -952,7 +958,7 @@ function totalEarnedStars(source) {
 
 function defaultProgress() {
   return { unlockedLevel: 1, bestScore: {}, bestStars: {}, bestMoves: {}, soundOn: true,
-    boosters: emptyBoosterCounts(), boosterUnlockGranted: {},
+    boosters: emptyBoosterCounts(), boosterUnlockGranted: {}, boosterUpdateSeen: true,
     starPacks: 0, starRewardCounted: 0,
     endlessBoosterDay: '', endlessBoosterCount: 0,
     endlessRun: null, endlessBestScore: 0, endlessBestStages: 0, endlessIntroSeen: false, lastMapPage: 0, welcomeSeen: false };
@@ -1008,10 +1014,14 @@ function normalizeProgress(parsed) {
     loaded.bestStars[level.id] = Math.max(1, legacyStarsForScore(level, oldScore));
   });
   loaded.boosters = normalizeBoosterCounts(loaded.boosters);
+  // Игрокам со старым сохранением показываем одно уведомление об обновлении,
+  // если предметы у них уже открылись. Совсем новым игрокам оно не нужно.
   if (!loaded.boosterUnlockGranted || typeof loaded.boosterUnlockGranted !== 'object') {
     loaded.boosterUnlockGranted = {};
   }
   syncBoosterUnlocks(loaded);
+  loaded.boosterUpdateSeen = parsed.boosterUpdateSeen === true ||
+    unlockedBoosterIds(loaded).length === 0;
   // Старые звёзды тоже превращаются в звёздные награды, чтобы прогресс
   // не обесценился после добавления предметов.
   const stars = totalEarnedStars(loaded);
@@ -1327,6 +1337,7 @@ function applyLanguage() {
   updateMenuProgress();
 
   if ($('screen-map').classList.contains('active')) renderLevelMap();
+  if (!$('modal-booster-update').classList.contains('hidden')) renderBoosterUpdate();
   if (pendingLevelId != null && !$('modal-level-info').classList.contains('hidden')) openLevelInfo(pendingLevelId);
   if (Board.level && $('screen-game').classList.contains('active')) {
     Board.renderHud();
@@ -1596,6 +1607,57 @@ function renderBoosterChoice() {
     btn.addEventListener('click', () => chooseStarBooster(id));
     list.appendChild(btn);
   });
+}
+
+let boosterUpdateReturnFocus = null;
+
+function renderBoosterUpdate() {
+  const list = $('booster-update-list');
+  if (!list) return;
+  list.innerHTML = '';
+  unlockedBoosterIds().forEach((id) => {
+    const item = document.createElement('div');
+    item.className = 'booster-choice booster-choice-static';
+    const icon = document.createElement('span');
+    icon.className = 'booster-choice-icon';
+    const source = $('booster-' + id)?.querySelector('svg');
+    if (source) icon.appendChild(source.cloneNode(true));
+    const name = document.createElement('span');
+    name.className = 'booster-choice-name';
+    name.textContent = boosterName(id);
+    const amount = document.createElement('strong');
+    amount.className = 'booster-choice-count';
+    amount.textContent = '×' + (Number(progress.boosters?.[id]) || 0);
+    item.append(icon, name, amount);
+    list.appendChild(item);
+  });
+  const text = $('booster-update-text');
+  if (text) text.textContent = t('boosterUpdateText');
+}
+
+// Одноразовое уведомление для игроков, которые застали предметы ещё
+// до постепенного открытия. Новым игрокам оно не показывается.
+function maybeShowBoosterUpdate() {
+  if (progress.boosterUpdateSeen !== false) return;
+  if (!unlockedBoosterIds().length) return;
+  if (!$('screen-menu').classList.contains('active')) return;
+  renderBoosterUpdate();
+  boosterUpdateReturnFocus = document.activeElement;
+  $('modal-booster-update').classList.remove('hidden');
+  $('btn-booster-update-close').focus({ preventScroll: true });
+}
+
+function closeBoosterUpdate() {
+  if ($('modal-booster-update').classList.contains('hidden')) return;
+  progress.boosterUpdateSeen = true;
+  saveProgress(progress);
+  $('modal-booster-update').classList.add('hidden');
+  const target = boosterUpdateReturnFocus && document.contains(boosterUpdateReturnFocus) &&
+    boosterUpdateReturnFocus.offsetParent !== null
+    ? boosterUpdateReturnFocus
+    : $('btn-play');
+  target?.focus({ preventScroll: true });
+  boosterUpdateReturnFocus = null;
 }
 
 function renderMapBoosters() {
@@ -4374,6 +4436,14 @@ function bindGlobalUI() {
       $('btn-welcome-start').focus();
     }
   });
+  $('btn-booster-update-close').addEventListener('click', closeBoosterUpdate);
+  $('modal-booster-update').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeBoosterUpdate();
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      $('btn-booster-update-close').focus();
+    }
+  });
   $('btn-endless-close').addEventListener('click', closeEndlessInfo);
   $('btn-endless-entry').addEventListener('click', () => {
     if (!Endless.unlocked()) {
@@ -4531,6 +4601,7 @@ async function init() {
       ...MAP_PAGE_BACKGROUNDS, 'assets/backgrounds/garden-desktop.png',
     ]), 100);
   }
+  maybeShowBoosterUpdate();
 }
 
 document.addEventListener('DOMContentLoaded', init);
