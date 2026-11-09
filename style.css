@@ -657,6 +657,7 @@ button {
   padding: 8px 14px 10px;
   z-index: 2;
 }
+.booster-dock.hidden { display: none; }
 .booster-shelf {
   flex: 0 0 auto;
   display: flex;
@@ -670,9 +671,11 @@ button {
   position: relative;
   z-index: 2;
 }
+.booster-shelf.hidden { display: none; }
 .shelf-booster { cursor: default; flex: 0 0 auto; }
 .shelf-pack { margin-left: 6px; flex: 0 0 auto; }
 .booster-bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.booster-bar.hidden { display: none; }
 .booster-btn {
   position: relative;
   width: 44px;
@@ -695,6 +698,17 @@ button {
 .booster-btn.empty { opacity: .45; filter: grayscale(.6); }
 .booster-btn.hidden { display: none; }
 .booster-btn:focus-visible { outline: 3px solid #fff4a5; outline-offset: 2px; }
+.booster-btn.booster-tutorial {
+  animation: booster-tutorial-pulse 1.1s ease-in-out infinite;
+  box-shadow: 0 0 0 3px rgba(255, 241, 120, .85), 0 3px 0 #c79c37, 0 0 16px 4px rgba(255, 222, 83, .75);
+}
+@keyframes booster-tutorial-pulse {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booster-btn.booster-tutorial { animation: none; outline: 3px solid #ffe66d; outline-offset: 2px; }
+}
 .booster-icon {
   width: 32px;
   height: 32px;

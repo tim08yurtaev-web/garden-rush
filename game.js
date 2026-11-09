@@ -63,6 +63,14 @@ const TEXT = {
     boosterStarPackCount: 'Звёздных наград: {count}', boosterChoiceTitle: 'Выбери предмет',
     boosterChoiceHint: 'Каждые 5 новых звёзд дают один заряд на выбор.', boosterChoiceClose: 'Закрыть',
     boosterEndlessHint: 'В бесконечном режиме заряды обновляются на каждой стадии.',
+    boosterTutorialShovel: 'Тебе открылась лопата! Нажми на неё внизу, затем на любую фишку — она уберётся без хода.',
+    boosterTutorialRake: 'Тебе открылись грабли! Нажми на них, затем на фишку — очистятся вся её строка и столбец.',
+    boosterTutorialHammer: 'Тебе открылся молот! Нажми на него, затем на фишку — разобьётся область 3×3, включая корни и лёд.',
+    boosterTutorialWatering: 'Тебе открылась лейка! Нажми на неё, затем на свободную клумбу — цветок распустится без хода.',
+    boosterTutorialPickCell: 'Теперь выбери клетку на поле.',
+    boosterTutorialWrong: 'Сначала используй подсвеченный предмет.',
+    boosterUnlocked: '«{name}» теперь в твоём наборе!',
+    boosterNoUnlocked: 'Предметы откроются по мере прохождения уровней.',
     starPackEarned: 'Звёздная награда: +{count} на выбор!', starPackAvailable: 'Звёздные награды: {count}. Выбери предмет в панели.',
     endlessAdvanceWithBooster: 'Задание выполнено! +{moves} ходов. Награда: +1 «{name}»',
     endlessUnlockToast: 'Бесконечный сад откроется на 10-м уровне.',
@@ -142,6 +150,14 @@ const TEXT = {
     boosterStarPackCount: 'Star rewards: {count}', boosterChoiceTitle: 'Choose a power-up',
     boosterChoiceHint: 'Every 5 new stars gives one charge of your choice.', boosterChoiceClose: 'Close',
     boosterEndlessHint: 'In Endless Garden, charges refresh every task.',
+    boosterTutorialShovel: 'You unlocked the shovel! Tap it below, then tap any tile — the tile clears without using a move.',
+    boosterTutorialRake: 'You unlocked the rake! Tap it, then tap a tile — its whole row and column will be cleared.',
+    boosterTutorialHammer: 'You unlocked the hammer! Tap it, then tap a tile — a 3×3 area breaks, including roots and ice.',
+    boosterTutorialWatering: 'You unlocked the watering can! Tap it, then tap an empty flowerbed — the flower blooms without using a move.',
+    boosterTutorialPickCell: 'Now pick a tile on the board.',
+    boosterTutorialWrong: 'Use the highlighted power-up first.',
+    boosterUnlocked: '{name} is now in your kit!',
+    boosterNoUnlocked: 'Power-ups unlock as you progress through levels.',
     starPackEarned: 'Star reward: +{count} to choose!', starPackAvailable: 'Star rewards: {count}. Choose a power-up in the panel.',
     endlessAdvanceWithBooster: 'Task complete! +{moves} moves. Reward: +1 {name}',
     endlessUnlockToast: 'Endless Garden unlocks at level 10.',
@@ -262,6 +278,15 @@ const BOOSTER_META = {
   rake: { nameKey: 'boosterRake' },
   hammer: { nameKey: 'boosterHammer' },
   watering: { nameKey: 'boosterWatering' },
+};
+// Каждый предмет открывается на своём уровне. Уровни выбраны без
+// существующих уроков, чтобы новые подсказки не перекрывались.
+const BOOSTER_UNLOCK_LEVELS = { shovel: 5, rake: 9, hammer: 13, watering: 32 };
+const BOOSTER_TUTORIAL_KEYS = {
+  shovel: 'boosterTutorialShovel',
+  rake: 'boosterTutorialRake',
+  hammer: 'boosterTutorialHammer',
+  watering: 'boosterTutorialWatering',
 };
 const STAR_PACK_SIZE = 5;
 const ENDLESS_UNLOCK_LEVEL = 10;
@@ -895,7 +920,7 @@ function emptyBoosterCounts() {
 }
 
 function fullEndlessBoosterCharges() {
-  return Object.fromEntries(BOOSTER_IDS.map((id) => [id, 1]));
+  return Object.fromEntries(BOOSTER_IDS.map((id) => [id, isBoosterUnlocked(id) ? 1 : 0]));
 }
 
 function normalizeEndlessBoosterCharges(raw) {
@@ -903,7 +928,9 @@ function normalizeEndlessBoosterCharges(raw) {
   if (!raw) return charges;
   BOOSTER_IDS.forEach((id) => {
     const value = Number(raw[id]);
-    if (Number.isFinite(value)) charges[id] = Math.max(0, Math.min(1, Math.floor(value)));
+    if (Number.isFinite(value) && isBoosterUnlocked(id)) {
+      charges[id] = Math.max(0, Math.min(1, Math.floor(value)));
+    }
   });
   return charges;
 }
@@ -925,7 +952,7 @@ function totalEarnedStars(source) {
 
 function defaultProgress() {
   return { unlockedLevel: 1, bestScore: {}, bestStars: {}, bestMoves: {}, soundOn: true,
-    boosters: Object.fromEntries(BOOSTER_IDS.map((id) => [id, 1])),
+    boosters: emptyBoosterCounts(), boosterUnlockGranted: {},
     starPacks: 0, starRewardCounted: 0,
     endlessBoosterDay: '', endlessBoosterCount: 0,
     endlessRun: null, endlessBestScore: 0, endlessBestStages: 0, endlessIntroSeen: false, lastMapPage: 0, welcomeSeen: false };
@@ -981,6 +1008,10 @@ function normalizeProgress(parsed) {
     loaded.bestStars[level.id] = Math.max(1, legacyStarsForScore(level, oldScore));
   });
   loaded.boosters = normalizeBoosterCounts(loaded.boosters);
+  if (!loaded.boosterUnlockGranted || typeof loaded.boosterUnlockGranted !== 'object') {
+    loaded.boosterUnlockGranted = {};
+  }
+  syncBoosterUnlocks(loaded);
   // Старые звёзды тоже превращаются в звёздные награды, чтобы прогресс
   // не обесценился после добавления предметов.
   const stars = totalEarnedStars(loaded);
@@ -1063,6 +1094,36 @@ function boosterName(id) {
   return meta ? t(meta.nameKey) : '';
 }
 
+function boosterUnlockLevel(id) {
+  return Number(BOOSTER_UNLOCK_LEVELS[id]) || 0;
+}
+
+function isBoosterUnlocked(id, state = progress) {
+  return Boolean(state) && (Number(state.unlockedLevel) || 1) >= boosterUnlockLevel(id);
+}
+
+function unlockedBoosterIds(state = progress) {
+  return BOOSTER_IDS.filter((id) => isBoosterUnlocked(id, state));
+}
+
+// Первый заряд выдаётся один раз при открытии предмета. Флаг нужен,
+// чтобы повторная загрузка не превращалась в бесплатный запас.
+function syncBoosterUnlocks(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (!state.boosterUnlockGranted || typeof state.boosterUnlockGranted !== 'object') {
+    state.boosterUnlockGranted = {};
+  }
+  if (!state.boosters || typeof state.boosters !== 'object') state.boosters = emptyBoosterCounts();
+  let changed = false;
+  BOOSTER_IDS.forEach((id) => {
+    if (!isBoosterUnlocked(id, state) || state.boosterUnlockGranted[id]) return;
+    state.boosterUnlockGranted[id] = true;
+    state.boosters[id] = Math.min(BOOSTER_CAP, (Number(state.boosters[id]) || 0) + 1);
+    changed = true;
+  });
+  return changed;
+}
+
 function localDayKey(date = new Date()) {
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' +
     String(date.getDate()).padStart(2, '0');
@@ -1081,7 +1142,7 @@ function syncStarPacks() {
 }
 
 function grantBoosterCharge(id) {
-  if (!BOOSTER_IDS.includes(id)) return false;
+  if (!BOOSTER_IDS.includes(id) || !isBoosterUnlocked(id)) return false;
   const current = Number(progress.boosters?.[id]) || 0;
   if (current >= BOOSTER_CAP) return false;
   progress.boosters[id] = current + 1;
@@ -1089,7 +1150,8 @@ function grantBoosterCharge(id) {
 }
 
 function randomBoosterWithSpace() {
-  const available = BOOSTER_IDS.filter((id) => (Number(progress.boosters?.[id]) || 0) < BOOSTER_CAP);
+  const available = unlockedBoosterIds()
+    .filter((id) => (Number(progress.boosters?.[id]) || 0) < BOOSTER_CAP);
   return available.length ? available[randomInt(available.length)] : null;
 }
 
@@ -1513,7 +1575,7 @@ function renderBoosterChoice() {
   const list = $('booster-choice-list');
   if (!list) return;
   list.innerHTML = '';
-  BOOSTER_IDS.forEach((id) => {
+  unlockedBoosterIds().forEach((id) => {
     const count = Number(progress.boosters?.[id]) || 0;
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -1537,9 +1599,15 @@ function renderBoosterChoice() {
 }
 
 function renderMapBoosters() {
+  if (syncBoosterUnlocks(progress)) saveProgress(progress);
+  const unlocked = unlockedBoosterIds();
+  const shelf = $('booster-shelf');
+  if (shelf) shelf.classList.toggle('hidden', unlocked.length === 0);
   BOOSTER_IDS.forEach((id) => {
     const item = $('shelf-' + id);
     if (!item) return;
+    item.classList.toggle('hidden', !isBoosterUnlocked(id));
+    if (!isBoosterUnlocked(id)) return;
     const count = Number(progress.boosters?.[id]) || 0;
     item.classList.toggle('empty', count <= 0);
     const countEl = $('shelf-count-' + id);
@@ -1554,6 +1622,7 @@ function renderMapBoosters() {
   });
   const pack = $('map-star-pack');
   if (!pack) return;
+  pack.classList.toggle('hidden', unlocked.length === 0);
   const packs = Number(progress.starPacks) || 0;
   pack.classList.toggle('empty', packs <= 0);
   pack.setAttribute('aria-disabled', String(packs <= 0));
@@ -1566,6 +1635,7 @@ function renderMapBoosters() {
 
 function openBoosterChoice() {
   if (Board.busy) { showToast(t('boosterWait')); return; }
+  if (!unlockedBoosterIds().length) { showToast(t('boosterNoUnlocked')); return; }
   if ((Number(progress.starPacks) || 0) <= 0) { showToast(t('boosterNoPacks')); return; }
   boosterChoiceReturnFocus = document.activeElement || null;
   renderBoosterChoice();
@@ -1584,7 +1654,8 @@ function closeBoosterChoice() {
 }
 
 function chooseStarBooster(id) {
-  if (!BOOSTER_IDS.includes(id) || (Number(progress.starPacks) || 0) <= 0) return;
+  if (!BOOSTER_IDS.includes(id) || !isBoosterUnlocked(id) ||
+      (Number(progress.starPacks) || 0) <= 0) return;
   if ((Number(progress.boosters?.[id]) || 0) >= BOOSTER_CAP) {
     showToast(t('boosterNoSpace'));
     return;
@@ -1907,6 +1978,7 @@ const Board = {
   resizeHandler: null,
   tutorialMove: null,
   tutorialArrowEl: null,
+  boosterTutorial: null,
   idleHintTimer: null,
 
   /* ---------- запуск уровня ---------- */
@@ -1934,6 +2006,7 @@ const Board = {
     this.busy = false;
     this.tutorialMove = null;
     this.tutorialArrowEl = null;
+    this.boosterTutorial = null;
     this.boosterMode = null;
     this.boosterCharges = level.mode === 'endless'
       ? normalizeEndlessBoosterCharges(snapshot?.boosters)
@@ -1978,6 +2051,7 @@ const Board = {
     // bindInput() сам отрисует все тайлы на чистом контейнере
     this.bindInput();
     this.showTutorialMove();
+    this.showBoosterTutorial(level);
     this.scheduleIdleHint();
     if (!this.resizeHandler) {
       this.resizeHandler = () => this.onResize();
@@ -2157,6 +2231,53 @@ const Board = {
     const { from, to } = this.tutorialMove;
     return (a.row === from.row && a.col === from.col && b.row === to.row && b.col === to.col) ||
       (b.row === from.row && b.col === from.col && a.row === to.row && a.col === to.col);
+  },
+
+  // Урок открытия предмета: подсвечиваем кнопку и подходящую клетку,
+  // пока игрок не применит предмет. После победы урок больше не нужен,
+  // а после поражения или выхода он повторится при следующем запуске.
+  showBoosterTutorial(level) {
+    if (!level || level.mode === 'endless') return;
+    if (Number(progress.bestStars?.[level.id]) > 0) return;
+    const id = BOOSTER_IDS.find((boosterId) => boosterUnlockLevel(boosterId) === level.id);
+    if (!id || !isBoosterUnlocked(id) || this.tutorialMove?.active) return;
+    if ((Number(this.boosterCharges?.[id]) || 0) <= 0) {
+      this.boosterCharges[id] = 1;
+      this.renderBoosters();
+    }
+    const cell = this.boosterTutorialTarget(id);
+    this.boosterTutorial = { id, phase: 'pick', cell };
+    $('booster-' + id)?.classList.add('booster-tutorial');
+    const hint = $('tutorial-hint');
+    hint.textContent = t(BOOSTER_TUTORIAL_KEYS[id]);
+    hint.classList.remove('hidden');
+    if (cell) this.grid[cell.row][cell.col].el?.classList.add('tutorial-highlight');
+  },
+
+  boosterTutorialTarget(id) {
+    const cells = [];
+    for (let row = 0; row < this.size; row++) {
+      for (let col = 0; col < this.size; col++) {
+        const cell = this.grid[row][col];
+        if (!cell.active || this.isImmobile(cell)) continue;
+        if (id === 'watering') {
+          const key = row + '_' + col;
+          if (!this.flowerbeds?.has(key) || this.bloomedBeds.has(key)) continue;
+        }
+        cells.push({ row, col });
+      }
+    }
+    return cells.length ? cells[Math.floor(cells.length / 2)] : null;
+  },
+
+  finishBoosterTutorial(id) {
+    if (!this.boosterTutorial || this.boosterTutorial.id !== id) return;
+    const { cell } = this.boosterTutorial;
+    if (cell) this.grid[cell.row]?.[cell.col]?.el?.classList.remove('tutorial-highlight');
+    $('booster-' + id)?.classList.remove('booster-tutorial');
+    this.boosterTutorial = null;
+    $('tutorial-hint').classList.add('hidden');
+    showToast(t('boosterUnlocked', { name: boosterName(id) }), 2200);
   },
 
   // Выбирает случайный элемент, который не создаст сразу готовую
@@ -2431,6 +2552,7 @@ const Board = {
 
   onPointerDown(e) {
     if (this.busy) return;
+    if (this.boosterTutorial && !this.boosterMode) return;
     const cell = this.cellFromEvent(e);
     if (!cell) return;
     this.resetIdleHint();
@@ -2500,6 +2622,7 @@ const Board = {
       if (!this.busy) this.useBoosterAt(this.boosterMode, cell);
       return;
     }
+    if (this.boosterTutorial) return;
     if (this.tutorialMove && this.tutorialMove.active &&
         ![this.tutorialMove.from, this.tutorialMove.to].some((pos) => pos.row === cell.row && pos.col === cell.col)) return;
     if (this.isImmobile(this.grid[cell.row][cell.col])) {
@@ -2582,6 +2705,14 @@ const Board = {
 
   setBoosterMode(id) {
     this.boosterMode = id;
+    if (this.boosterTutorial && !id) {
+      this.boosterTutorial.phase = 'pick';
+      const hint = $('tutorial-hint');
+      if (hint) {
+        hint.textContent = t(BOOSTER_TUTORIAL_KEYS[this.boosterTutorial.id]);
+        hint.classList.remove('hidden');
+      }
+    }
     this.clearSelection();
     this.clearBoosterPreview();
     this.gridEl?.classList.toggle('booster-targeting', Boolean(id));
@@ -2591,19 +2722,29 @@ const Board = {
   toggleBooster(id) {
     if (this.busy) { showToast(t('boosterWait')); return; }
     if (this.outcome) return;
+    if (!isBoosterUnlocked(id)) return;
     if (this.tutorialMove?.active) { showToast(t('boosterTutorial')); return; }
+    if (this.boosterTutorial && this.boosterTutorial.id !== id) {
+      showToast(t('boosterTutorialWrong'));
+      return;
+    }
     if ((Number(this.boosterCharges?.[id]) || 0) <= 0) {
       Sound.play('invalid');
       showToast(t('boosterEmpty'));
       return;
     }
     if (this.boosterMode === id) {
+      if (this.boosterTutorial) return;
       this.setBoosterMode(null);
       showToast(t('boosterCancel'));
       return;
     }
     Sound.play('tap');
     this.setBoosterMode(id);
+    if (this.boosterTutorial) {
+      this.boosterTutorial.phase = 'target';
+      $('tutorial-hint').textContent = t('boosterTutorialPickCell');
+    }
     showToast(t('boosterSelect', { name: boosterName(id) }), 1800);
   },
 
@@ -2623,6 +2764,11 @@ const Board = {
       this.setBoosterMode(null);
       return;
     }
+    if (this.boosterTutorial && this.boosterTutorial.id !== id) {
+      showToast(t('boosterTutorialWrong'));
+      this.setBoosterMode(null);
+      return;
+    }
     if ((Number(this.boosterCharges?.[id]) || 0) <= 0) {
       this.setBoosterMode(null);
       showToast(t('boosterEmpty'));
@@ -2636,6 +2782,7 @@ const Board = {
     }
 
     this.busy = true;
+    this.finishBoosterTutorial(id);
     this.setBoosterMode(null);
     this.consumeBooster(id);
 
@@ -2727,6 +2874,7 @@ const Board = {
   },
 
   async trySwap(a, b) {
+    if (this.boosterTutorial) return;
     if (!this.inBounds(b.row, b.col) || !this.inBounds(a.row, a.col)) return;
     if (!this.areAdjacent(a, b)) return;
     if (!this.grid[a.row][a.col].active || !this.grid[b.row][b.col].active) return;
@@ -3715,7 +3863,7 @@ const Board = {
   scheduleIdleHint(delayMs = 8500) {
     clearTimeout(this.idleHintTimer);
     this.idleHintTimer = null;
-    if (!this.level || (this.tutorialMove && this.tutorialMove.active) || this.moves <= 0) return;
+    if (!this.level || (this.tutorialMove && this.tutorialMove.active) || this.boosterTutorial || this.moves <= 0) return;
     this.idleHintTimer = setTimeout(() => this.showIdleHint(), delayMs);
   },
 
@@ -3727,7 +3875,7 @@ const Board = {
   showIdleHint() {
     this.idleHintTimer = null;
     if (!this.level || !this.gridEl || !$('screen-game').classList.contains('active') || this.busy ||
-        (this.tutorialMove && this.tutorialMove.active) || this.moves <= 0) return;
+        (this.tutorialMove && this.tutorialMove.active) || this.boosterTutorial || this.moves <= 0) return;
     if (this.selected) { this.scheduleIdleHint(3500); return; }
 
     const move = this.findPossibleHintMove();
@@ -3875,9 +4023,16 @@ const Board = {
   renderBoosters() {
     if (!this.level) return;
     const endless = this.level.mode === 'endless';
+    const unlocked = unlockedBoosterIds();
     BOOSTER_IDS.forEach((id) => {
       const btn = $('booster-' + id);
       if (!btn) return;
+      const visible = isBoosterUnlocked(id);
+      btn.classList.toggle('hidden', !visible);
+      if (!visible) {
+        if (this.boosterMode === id) this.boosterMode = null;
+        return;
+      }
       const count = Number(this.boosterCharges?.[id]) || 0;
       const countEl = $('booster-count-' + id);
       if (countEl) countEl.textContent = count;
@@ -3890,9 +4045,15 @@ const Board = {
     });
     const bar = $('booster-bar');
     if (bar) {
+      bar.classList.toggle('hidden', unlocked.length === 0);
       bar.classList.toggle('endless', endless);
       bar.setAttribute('aria-label', endless ? t('boosterEndlessHint') : t('boosters'));
       bar.title = endless ? t('boosterEndlessHint') : '';
+    }
+    const dock = $('booster-dock');
+    if (dock) {
+      const helpVisible = !$('btn-game-help')?.classList.contains('hidden');
+      dock.classList.toggle('hidden', unlocked.length === 0 && !helpVisible);
     }
   },
 
@@ -4084,11 +4245,12 @@ const Board = {
     $('win-star-hint').textContent = levelId === LEVELS.length
       ? t('allLevels')
       : nextStarDescription(this.level, earnedStars);
-    const packHint = this.victoryResult.starPacksEarned > 0
-      ? t('starPackEarned', { count: this.victoryResult.starPacksEarned })
-      : (Number(progress.starPacks) || 0) > 0
-        ? t('starPackAvailable', { count: progress.starPacks })
-        : '';
+    const packHint = !unlockedBoosterIds().length ? ''
+      : this.victoryResult.starPacksEarned > 0
+        ? t('starPackEarned', { count: this.victoryResult.starPacksEarned })
+        : (Number(progress.starPacks) || 0) > 0
+          ? t('starPackAvailable', { count: progress.starPacks })
+          : '';
     $('win-booster-hint').textContent = packHint;
     $('win-booster-hint').classList.toggle('hidden', !packHint);
   },
@@ -4160,6 +4322,7 @@ function closeFirstLevelWelcome() {
 function startLevel(levelId) {
   const level = LEVELS.find((l) => l.id === levelId);
   if (!level) return;
+  if (syncBoosterUnlocks(progress)) saveProgress(progress);
   rememberMapPage(Math.floor((level.id - 1) / MAP_NODE_POSITIONS.length));
   showScreen('screen-game');
   $('modal-win').classList.add('hidden');
