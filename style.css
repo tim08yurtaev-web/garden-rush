@@ -675,8 +675,8 @@ button {
 .booster-bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .booster-btn {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -696,28 +696,25 @@ button {
 .booster-btn.hidden { display: none; }
 .booster-btn:focus-visible { outline: 3px solid #fff4a5; outline-offset: 2px; }
 .booster-icon {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: 32px;
+  height: 32px;
+  transform: translateY(-2px);
+  filter: drop-shadow(0 1px 1px rgba(58, 46, 31, .25));
 }
 .booster-count {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
+  right: -6px;
+  bottom: -6px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
   border: 2px solid #fff8dc;
   border-radius: 999px;
   background: #3a2e1f;
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
-  line-height: 17px;
+  line-height: 15px;
   text-align: center;
   box-sizing: content-box;
 }
@@ -756,13 +753,8 @@ button {
 .booster-choice:disabled { opacity: .45; filter: grayscale(.5); }
 .booster-choice-icon { display: inline-flex; flex: 0 0 auto; }
 .booster-choice-icon svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: 28px;
+  height: 28px;
 }
 .booster-choice-name { flex: 1; }
 .booster-choice-count { font-size: 12px; color: #6b7a5a; }
