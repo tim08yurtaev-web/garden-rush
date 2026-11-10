@@ -102,7 +102,6 @@ const TEXT = {
     tutorialFlowerIce: 'Сделай ход по стрелке через замёрзшие клумбы. Сначала треснет лёд; цветы под ним собираются следующим попаданием.',
     tutorialRocket: 'Обменяй подсвеченные фишки и создай цветочную ракету.',
     tutorialPumpkin: 'Сделай подсвеченный ход и собери L-комбинацию для тыквы.',
-    tutorialButterfly: 'Сдвинь фишку в подсвеченный квадрат, чтобы создать бабочку.',
     tutorialRainbow: 'Сделай подсвеченный ход и собери 5 фишек для радужного цветка.',
     tutorialCombo: 'Объедини ракету и тыкву одним ходом. Остальные ходы пока закрыты.',
     tutorialRoots: 'Комбинация рядом ослабит корни. Нужно два удара, чтобы освободить фрукт.',
@@ -113,7 +112,7 @@ const TEXT = {
     gemAppleOne: 'яблоко', gemAppleMany: 'яблок', gemCornOne: 'кукурузина', gemCornMany: 'кукурузин',
     gemCucumberOne: 'огурец', gemCucumberMany: 'огурцов', gemBerryOne: 'ягода', gemBerryMany: 'ягод',
     gemEggplantOne: 'баклажан', gemEggplantMany: 'баклажанов',
-    specialRocket: 'цветочная ракета', specialPumpkin: 'тыква', specialButterfly: 'бабочка', specialRainbow: 'радужный цветок',
+    specialRocket: 'цветочная ракета', specialPumpkin: 'тыква', specialRainbow: 'радужный цветок',
     obstacleRoots: ', оплетён корнями: ещё {hits} удара', obstacleIce: ', заморожен',
   },
   en: {
@@ -192,7 +191,6 @@ const TEXT = {
     tutorialFlowerIce: 'Follow the arrow to match through frozen beds. Ice breaks first; flowers underneath need another hit.',
     tutorialRocket: 'Swap the highlighted tiles to create a flower rocket.',
     tutorialPumpkin: 'Make the highlighted move to form an L-shape and create a pumpkin.',
-    tutorialButterfly: 'Move the tile into the highlighted square to create a butterfly.',
     tutorialRainbow: 'Make the highlighted move to match 5 tiles and create a rainbow flower.',
     tutorialCombo: 'Combine the rocket and pumpkin in one move. Other moves are locked for now.',
     tutorialRoots: 'Match next to the roots to weaken them. It takes two hits to free the fruit.',
@@ -203,7 +201,7 @@ const TEXT = {
     gemAppleOne: 'apple', gemAppleMany: 'apples', gemCornOne: 'ear of corn', gemCornMany: 'ears of corn',
     gemCucumberOne: 'cucumber', gemCucumberMany: 'cucumbers', gemBerryOne: 'berry', gemBerryMany: 'berries',
     gemEggplantOne: 'eggplant', gemEggplantMany: 'eggplants',
-    specialRocket: 'flower rocket', specialPumpkin: 'pumpkin', specialButterfly: 'butterfly', specialRainbow: 'rainbow flower',
+    specialRocket: 'flower rocket', specialPumpkin: 'pumpkin', specialRainbow: 'rainbow flower',
     obstacleRoots: ', wrapped in roots: {hits} hits left', obstacleIce: ', frozen',
   },
 };
@@ -235,7 +233,7 @@ function gemName(gem, amount = 2) {
 }
 
 function specialName(special) {
-  const keys = { 'rocket-row': 'specialRocket', 'rocket-col': 'specialRocket', pumpkin: 'specialPumpkin', butterfly: 'specialButterfly', rainbow: 'specialRainbow' };
+  const keys = { 'rocket-row': 'specialRocket', 'rocket-col': 'specialRocket', pumpkin: 'specialPumpkin', rainbow: 'specialRainbow' };
   return t(keys[special] || 'specialRocket');
 }
 
@@ -257,7 +255,6 @@ const SPECIAL_IMAGES = {
   'rocket-row': FLOWER_ROCKET_IMAGE,
   'rocket-col': FLOWER_ROCKET_IMAGE,
   pumpkin: 'assets/gems/pumpkin.png?v=20261020c',
-  butterfly: 'assets/gems/butterfly.png?v=20261020c',
   rainbow: 'assets/gems/rainbow-flower.png?v=20261020c',
 };
 
@@ -1290,8 +1287,6 @@ const MOVE_MS = 260;
 const CLEAR_MS = 300;
 const FALL_MS = 420;
 const SPECIAL_IMPACT_MS = 360;
-const BUTTERFLY_FLIGHT_MS = 240;
-const FLIGHT_VISUAL_MS = 560;
 const MATCH_READ_MS = 180;
 const SETTLE_MS = 100;
 const SPECIAL_BIRTH_MS = 340;
@@ -1308,7 +1303,7 @@ function updateLanguageButtons() {
 }
 
 function tutorialPromptKey(levelId) {
-  return ({ 2: 'tutorialRocket', 4: 'tutorialPumpkin', 6: 'tutorialButterfly', 8: 'tutorialRainbow', 10: 'tutorialCombo', 11: 'tutorialRoots', 15: 'tutorialIce', 31: 'tutorialFlowers', 35: 'tutorialFlowerRoots', 37: 'tutorialFlowerIce' })[levelId];
+  return ({ 2: 'tutorialRocket', 4: 'tutorialPumpkin', 8: 'tutorialRainbow', 10: 'tutorialCombo', 11: 'tutorialRoots', 15: 'tutorialIce', 31: 'tutorialFlowers', 35: 'tutorialFlowerRoots', 37: 'tutorialFlowerIce' })[levelId];
 }
 
 function cellAriaLabel(cell) {
@@ -1843,8 +1838,7 @@ function closeLevelInfo() {
    -------------------------------------------------------------
    Все данные поля хранятся в двумерном массиве board.grid,
    где каждая ячейка — объект { type, special, el }.
-   special: null | 'rocket-row' | 'rocket-col' | 'pumpkin' |
-   'butterfly' | 'rainbow'.
+   special: null | 'rocket-row' | 'rocket-col' | 'pumpkin' | 'rainbow'.
    ============================================================= */
 
 // Бесконечный режим использует тот же движок. Сохраняем только устойчивое
@@ -2079,7 +2073,6 @@ const Board = {
     this.gridEl.style.setProperty('--move-duration', MOVE_MS + 'ms');
     this.gridEl.style.setProperty('--clear-duration', CLEAR_MS + 'ms');
     this.gridEl.style.setProperty('--fall-duration', FALL_MS + 'ms');
-    this.gridEl.style.setProperty('--flight-duration', FLIGHT_VISUAL_MS + 'ms');
     this.gridEl.style.setProperty('--impact-duration', SPECIAL_IMPACT_MS + 'ms');
     this.gridEl.style.setProperty('--birth-duration', SPECIAL_BIRTH_MS + 'ms');
     this.gridEl.classList.remove('tutorial-lock');
@@ -2098,7 +2091,11 @@ const Board = {
       }
     }
     if (snapshot) {
-      this.grid = snapshot.grid.map(row => row.map(cell => ({ ...cell, el: null })));
+      // В старых забегах бесконечного режима могла сохраниться бабочка.
+      this.grid = snapshot.grid.map(row => row.map(cell => ({
+        ...cell, el: null,
+        special: cell.special === 'butterfly' ? null : (cell.special || null),
+      })));
       this.moves = snapshot.moves;
       this.score = snapshot.score;
       this.collected = { ...snapshot.collected };
@@ -2201,7 +2198,6 @@ const Board = {
     const lessons = {
       2: { from: [2, 3], to: [3, 3], prompt: t('tutorialRocket'), cells: [[[3, 2], 'apple'], [[3, 3], 'corn'], [[3, 4], 'apple'], [[3, 5], 'apple'], [[2, 3], 'apple']] },
       4: { from: [2, 1], to: [2, 2], prompt: t('tutorialPumpkin'), cells: [[[2, 1], 'corn'], [[2, 2], 'berry'], [[2, 3], 'corn'], [[2, 4], 'corn'], [[3, 2], 'corn'], [[4, 2], 'corn']] },
-      6: { from: [3, 4], to: [3, 3], prompt: t('tutorialButterfly'), cells: [[[2, 2], 'berry'], [[2, 3], 'berry'], [[3, 2], 'berry'], [[3, 3], 'apple'], [[3, 4], 'berry']] },
       8: { from: [0, 3], to: [1, 3], prompt: t('tutorialRainbow'), cells: [[[1, 1], 'eggplant'], [[1, 2], 'eggplant'], [[1, 3], 'corn'], [[1, 4], 'eggplant'], [[1, 5], 'eggplant'], [[0, 3], 'eggplant']] },
       10: { from: [5, 3], to: [5, 4], prompt: t('tutorialCombo'), specials: [[[5, 3], 'rocket-row', 'apple'], [[5, 4], 'pumpkin', 'corn']] },
       11: { from: [2, 4], to: [3, 4], prompt: t('tutorialRoots'), targets: [[2, 3]], cells: [[[2, 3], 'corn'], [[2, 4], 'berry'], [[3, 2], 'berry'], [[3, 3], 'berry'], [[3, 4], 'apple']] },
@@ -2508,7 +2504,7 @@ const Board = {
     this.updateObstacleVisual(cell);
 
     const inner = cell.el.querySelector('.gem-inner');
-    cell.el.classList.remove('rocket-row', 'rocket-col', 'pumpkin', 'butterfly', 'rainbow');
+    cell.el.classList.remove('rocket-row', 'rocket-col', 'pumpkin', 'rainbow');
     cell.el.classList.toggle('special-colorized', Boolean(cell.special && cell.special !== 'rainbow'));
     if (cell.special) {
       cell.el.classList.add(cell.special);
@@ -3053,29 +3049,6 @@ const Board = {
       }
     }
 
-    // Квадрат 2×2 создаёт бабочку — это отдельная форма матча, даже если
-    // в квадрате нет обычной линии из трёх одинаковых элементов.
-    for (let r = 0; r < this.size - 1; r++) {
-      for (let c = 0; c < this.size - 1; c++) {
-        const type = this.matchTypeAt(r, c);
-        if (type !== null &&
-            this.matchTypeAt(r, c + 1) === type &&
-            this.matchTypeAt(r + 1, c) === type &&
-            this.matchTypeAt(r + 1, c + 1) === type) {
-          runs.push({
-            cells: [
-              { row: r, col: c }, { row: r, col: c + 1 },
-              { row: r + 1, col: c }, { row: r + 1, col: c + 1 },
-            ],
-            type,
-            orientation: 'square',
-            length: 4,
-            shape: 'square',
-          });
-        }
-      }
-    }
-
     return runs;
   },
 
@@ -3122,9 +3095,6 @@ const Board = {
     const activation = { row: pos.row, col: pos.col, special };
     if (targetTypeOverride) activation.targetType = targetTypeOverride;
     if (special === 'pumpkin') activation.blastRadius = blastRadius;
-    if (special === 'butterfly') {
-      activation.target = this.findButterflyTarget(pos, cellsToClear);
-    }
     firedSpecials.push(activation);
 
     if (special === 'rocket-row') {
@@ -3143,8 +3113,6 @@ const Board = {
           }
         }
       }
-    } else if (special === 'butterfly' && activation.target) {
-      this.addToClearSet(cellsToClear, countedCells, activation.target.row, activation.target.col, protectedKeys, firedSpecials);
     } else if (special === 'rainbow') {
       const targetType = targetTypeOverride || this.grid[pos.row][pos.col].type;
       for (let r = 0; r < this.size; r++) {
@@ -3155,34 +3123,6 @@ const Board = {
         }
       }
     }
-  },
-
-  findButterflyTarget(origin, cellsToClear) {
-    const neededGoals = this.level.goals
-      .filter((goal) => goal.type === 'collect')
-      .map((goal) => ({ gem: goal.gem, remaining: Math.max(0, goal.amount - (this.collected[goal.gem] || 0)) }))
-      .filter((goal) => goal.remaining > 0)
-      .sort((a, b) => b.remaining - a.remaining);
-    const available = (type) => {
-      const matches = [];
-      for (let r = 0; r < this.size; r++) {
-        for (let c = 0; c < this.size; c++) {
-          const key = r + '_' + c;
-          if (this.activeMask[r][c] && !(r === origin.row && c === origin.col) &&
-              !cellsToClear.has(key) && (type == null || this.grid[r][c].type === type)) {
-            matches.push({ row: r, col: c });
-          }
-        }
-      }
-      return matches;
-    };
-
-    for (const goal of neededGoals) {
-      const targets = available(goal.gem);
-      if (targets.length) return targets[randomInt(targets.length)];
-    }
-    const fallback = available(null);
-    return fallback.length ? fallback[randomInt(fallback.length)] : null;
   },
 
   applySpecialCombo(combo, clearSet, countedCells, countedKeys, protectedKeys, firedSpecials) {
@@ -3215,20 +3155,6 @@ const Board = {
     } else if (first.special === 'pumpkin' && second.special === 'pumpkin') {
       const center = { row: Math.round((first.row + second.row) / 2), col: Math.round((first.col + second.col) / 2) };
       this.activateSpecial('pumpkin', center, clearSet, countedCells, protectedKeys, firedSpecials, null, 2);
-    } else if (hasPair('pumpkin', 'butterfly') || hasPair('rocket-row', 'butterfly') || hasPair('rocket-col', 'butterfly')) {
-      const butterfly = get('butterfly');
-      const other = first === butterfly ? second : first;
-      this.activateSpecial('butterfly', butterfly, clearSet, countedCells, protectedKeys, firedSpecials);
-      const flight = firedSpecials.find((item) => item.row === butterfly.row && item.col === butterfly.col);
-      if (flight && flight.target) this.activateSpecial(other.special, flight.target, clearSet, countedCells, protectedKeys, firedSpecials);
-    } else if (hasPair('rainbow', 'butterfly')) {
-      const butterfly = get('butterfly');
-      this.activateSpecial('butterfly', butterfly, clearSet, countedCells, protectedKeys, firedSpecials);
-      const flight = firedSpecials.find((item) => item.row === butterfly.row && item.col === butterfly.col);
-      if (flight && flight.target) {
-        const targetType = this.grid[flight.target.row][flight.target.col].type;
-        this.activateSpecial('rainbow', flight.target, clearSet, countedCells, protectedKeys, firedSpecials, targetType);
-      }
     } else if (hasPair('rainbow', 'rainbow')) {
       firedSpecials.push({ row: first.row, col: first.col, special: 'rainbow', combo: true, fullBoard: true });
       firedSpecials.push({ row: second.row, col: second.col, special: 'rainbow', combo: true, fullBoard: true });
@@ -3255,9 +3181,6 @@ const Board = {
           }
         }
       }
-    } else if (first.special === 'butterfly' && second.special === 'butterfly') {
-      this.activateSpecial('butterfly', first, clearSet, countedCells, protectedKeys, firedSpecials);
-      this.activateSpecial('butterfly', second, clearSet, countedCells, protectedKeys, firedSpecials);
     } else if ((first.special === 'pumpkin' && second.special.startsWith('rocket-')) ||
                (second.special === 'pumpkin' && first.special.startsWith('rocket-'))) {
       const rocket = first.special.startsWith('rocket-') ? first : second;
@@ -3366,9 +3289,7 @@ const Board = {
 
     // 5+ в линию создаёт радужный цветок; 4 — ракету.
     runs.forEach((run) => {
-      if (run.shape === 'square') {
-        candidates.push({ special: 'butterfly', cells: run.cells, type: run.type, priority: 2 });
-      } else if (run.length >= 5) {
+      if (run.length >= 5) {
         candidates.push({ special: 'rainbow', cells: run.cells, type: run.type, priority: 4 });
       } else if (run.length === 4) {
         candidates.push({ special: run.orientation === 'h' ? 'rocket-row' : 'rocket-col', cells: run.cells, type: run.type, priority: 1 });
@@ -3386,7 +3307,7 @@ const Board = {
       });
     });
 
-    // Приоритеты: радужный цветок, тыква, бабочка, ракета. Якорь стараемся
+    // Приоритеты: радужный цветок, тыква, ракета. Якорь стараемся
     // поставить на фишку, которой игрок завершил ход; спецфишки не затираем.
     candidates.sort((a, b) => b.priority - a.priority || Number(containsSwapAnchor(b.cells)) - Number(containsSwapAnchor(a.cells)));
     candidates.forEach((candidate) => {
@@ -3496,10 +3417,9 @@ const Board = {
       // Keep targets visible until the projectile reaches them.
       result.clearSet.forEach(({ row, col }) => this.grid[row][col].el?.classList.add('effect-target'));
       this.drawSpecialEffects(result.firedSpecials);
-      const hasFlight = result.firedSpecials.some(item => item.special === 'butterfly' && item.target);
       await this.waitForEffects(
-        ['butterfly-flight', 'beam-fade', 'beam-fade-vertical', 'pumpkin-burst-pop', 'rainbow-flash-pop'],
-        hasFlight ? BUTTERFLY_FLIGHT_MS : SPECIAL_IMPACT_MS
+        ['beam-fade', 'beam-fade-vertical', 'pumpkin-burst-pop', 'rainbow-flash-pop'],
+        SPECIAL_IMPACT_MS
       );
       result.clearSet.forEach(({ row, col }) => this.grid[row][col].el?.classList.remove('effect-target'));
     }
@@ -3536,20 +3456,6 @@ const Board = {
         burst.style.top = ((activation.row - radius) * size) + 'px';
         this.gridEl.appendChild(burst);
         setTimeout(() => burst.remove(), 520);
-      } else if (activation.special === 'butterfly' && activation.target) {
-        const flight = document.createElement('img');
-        flight.className = 'butterfly-flight';
-        flight.src = SPECIAL_IMAGES.butterfly;
-        flight.alt = '';
-        flight.setAttribute('aria-hidden', 'true');
-        flight.style.width = size * 0.82 + 'px';
-        flight.style.height = size * 0.82 + 'px';
-        flight.style.left = (activation.col * size + size * 0.09) + 'px';
-        flight.style.top = (activation.row * size + size * 0.09) + 'px';
-        flight.style.setProperty('--flight-x', ((activation.target.col - activation.col) * size) + 'px');
-        flight.style.setProperty('--flight-y', ((activation.target.row - activation.row) * size) + 'px');
-        this.gridEl.appendChild(flight);
-        setTimeout(() => flight.remove(), FLIGHT_VISUAL_MS + 200);
       } else if (activation.special === 'rainbow') {
         const flash = document.createElement('div');
         flash.className = activation.fullBoard ? 'rainbow-flash all-board' : 'rainbow-flash';
@@ -4567,7 +4473,7 @@ const STARTUP_IMAGES = [
   'assets/gems/apple.png?v=20261020c', 'assets/gems/corn.png?v=20261020c', 'assets/gems/cucumber.png?v=20261020c',
   'assets/gems/berry.png?v=20261020c', 'assets/gems/eggplant.png?v=20261020c',
   'assets/gems/flower-rocket.png?v=20261020c', 'assets/gems/pumpkin.png?v=20261020c',
-  'assets/gems/butterfly.png?v=20261020c', 'assets/gems/rainbow-flower.png?v=20261020c',
+  'assets/gems/rainbow-flower.png?v=20261020c',
 ];
 
 function startupImages() {
