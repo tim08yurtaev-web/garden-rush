@@ -966,8 +966,6 @@ button {
 .gem.special-colorized .special-gem-icon {
   position: relative;
   z-index: 0;
-  /* Цвет матча читается по мягкому свечению вокруг силуэта, без кольца. */
-  filter: drop-shadow(0 0 3px var(--special-tint)) drop-shadow(0 0 7px var(--special-tint));
 }
 
 
@@ -1143,12 +1141,14 @@ button {
   box-shadow: none;
 }
 .gem.rainbow .gem-inner {
+  position: relative;
+  isolation: isolate;
   background: none;
   border-radius: 50%;
   box-shadow: none;
 }
-.gem.rainbow .special-gem-icon {
-  filter: drop-shadow(0 0 4px rgba(255, 225, 120, .9));
+.gem.rainbow .special-color-dot {
+  background: conic-gradient(#ff5b5b, #ffc441, #5cdc6e, #4bb4ff, #b069ff, #ff5b5b);
 }
 
 .pumpkin-burst {

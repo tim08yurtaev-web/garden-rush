@@ -2553,7 +2553,7 @@ const Board = {
       const colorDot = document.createElement('span');
       colorDot.className = 'special-color-dot';
       colorDot.setAttribute('aria-hidden', 'true');
-      inner.replaceChildren(rocket, ...(cell.special === 'rainbow' ? [] : [colorDot]));
+      inner.replaceChildren(rocket, colorDot);
     } else {
       // обычный фрукт рисуется CSS background-image по data-type —
       // внутреннее содержимое очищаем (могла остаться иконка ракеты)
