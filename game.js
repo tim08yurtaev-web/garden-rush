@@ -106,7 +106,7 @@ const TEXT = {
     tutorialCombo: 'Объедини ракету и тыкву одним ходом. Остальные ходы пока закрыты.',
     tutorialRoots: 'Комбинация рядом ослабит корни. Нужно два удара, чтобы освободить фрукт.',
     tutorialIce: 'Собери комбинацию с замороженным фруктом: лёд треснет, а фрукт останется на поле.',
-    noMoves: 'Нет ходов — перемешиваем поле…', combo: 'КОМБО ×', newRecord: 'Новый рекорд!',
+    noMoves: 'Нет ходов — перемешиваем поле…', combo: 'КОМБО ×', comboSpecial: 'КОМБО!', newRecord: 'Новый рекорд!',
     bestRecord: 'Рекорд: {score} очков · запас {moves} ходов',
     waitMove: 'Дождитесь завершения хода', allLevels: 'Это все уровни на данный момент. Спасибо за игру! 🌻',
     gemAppleOne: 'яблоко', gemAppleMany: 'яблок', gemCornOne: 'кукурузина', gemCornMany: 'кукурузин',
@@ -195,7 +195,7 @@ const TEXT = {
     tutorialCombo: 'Combine the rocket and pumpkin in one move. Other moves are locked for now.',
     tutorialRoots: 'Match next to the roots to weaken them. It takes two hits to free the fruit.',
     tutorialIce: 'Match next to the frozen fruit: the ice will crack, but the fruit will stay on the board.',
-    noMoves: 'No moves available — shuffling…', combo: 'COMBO ×', newRecord: 'New record!',
+    noMoves: 'No moves available — shuffling…', combo: 'COMBO ×', comboSpecial: 'COMBO!', newRecord: 'New record!',
     bestRecord: 'Best: {score} points · {moves} moves left',
     waitMove: 'Wait for the move to finish', allLevels: 'That’s all the levels for now. Thanks for playing! 🌻',
     gemAppleOne: 'apple', gemAppleMany: 'apples', gemCornOne: 'ear of corn', gemCornMany: 'ears of corn',
@@ -2514,7 +2514,10 @@ const Board = {
       rocket.alt = '';
       rocket.setAttribute('aria-hidden', 'true');
       rocket.draggable = false;
-      inner.replaceChildren(rocket);
+      const colorDot = document.createElement('span');
+      colorDot.className = 'special-color-dot';
+      colorDot.setAttribute('aria-hidden', 'true');
+      inner.replaceChildren(rocket, ...(cell.special === 'rainbow' ? [] : [colorDot]));
     } else {
       // обычный фрукт рисуется CSS background-image по data-type —
       // внутреннее содержимое очищаем (могла остаться иконка ракеты)
@@ -3062,6 +3065,7 @@ const Board = {
       const runs = this.findMatches();
       if (runs.length === 0 && !forcedAction) break;
 
+      const specialCombo = firstPass && forcedAction && forcedAction.kind === 'combo';
       const result = this.buildClearPlan(runs, firstPass ? swapAnchor : null, firstPass ? forcedAction : null);
       forcedAction = null;
       firstPass = false;
@@ -3069,6 +3073,10 @@ const Board = {
       // Автоматическая цепочка (не первый ход игрока) — показываем баннер
       // "КОМБО ×N" для наглядной обратной связи по каскадам.
       if (cascadeLevel >= 2) this.showComboBanner(cascadeLevel);
+      if (specialCombo) {
+        this.showSpecialComboBanner();
+        this.shakeBoard();
+      }
       await this.playMatchEffects(result, cascadeLevel);
       const flowers = this.growFlowers(result.countedCells);
       this.registerClearedGems(result.countedCells, cascadeLevel);
@@ -3184,12 +3192,19 @@ const Board = {
     } else if ((first.special === 'pumpkin' && second.special.startsWith('rocket-')) ||
                (second.special === 'pumpkin' && first.special.startsWith('rocket-'))) {
       const rocket = first.special.startsWith('rocket-') ? first : second;
-      const rows = rocket.special === 'rocket-row';
-      const lanes = rows ? [-1, 0, 1].map((offset) => rocket.row + offset) : [-1, 0, 1].map((offset) => rocket.col + offset);
-      lanes.forEach((lane) => {
+      const horizontal = rocket.special === 'rocket-row';
+      // Крест, как в жанре: три линии вдоль ракеты и три поперёк неё.
+      [-1, 0, 1].forEach((offset) => {
+        const lane = (horizontal ? rocket.row : rocket.col) + offset;
         if (lane < 0 || lane >= this.size) return;
-        const pos = rows ? { row: lane, col: rocket.col } : { row: rocket.row, col: lane };
+        const pos = horizontal ? { row: lane, col: rocket.col } : { row: rocket.row, col: lane };
         this.activateSpecial(rocket.special, pos, clearSet, countedCells, protectedKeys, firedSpecials);
+      });
+      [-1, 0, 1].forEach((offset) => {
+        const lane = (horizontal ? rocket.col : rocket.row) + offset;
+        if (lane < 0 || lane >= this.size) return;
+        const pos = horizontal ? { row: rocket.row, col: lane } : { row: lane, col: rocket.col };
+        this.activateSpecial(horizontal ? 'rocket-col' : 'rocket-row', pos, clearSet, countedCells, protectedKeys, firedSpecials);
       });
     }
 
@@ -3264,6 +3279,16 @@ const Board = {
     banner.textContent = t('combo') + level;
     this.gridEl.appendChild(banner);
     setTimeout(() => banner.remove(), 700);
+  },
+
+  // Комбо двух спецфишек: это не каскад, поэтому отдельный баннер без числа.
+  showSpecialComboBanner() {
+    this.gridEl.querySelectorAll('.combo-banner').forEach(el => el.remove());
+    const banner = document.createElement('div');
+    banner.className = 'combo-banner special';
+    banner.textContent = t('comboSpecial');
+    this.gridEl.appendChild(banner);
+    setTimeout(() => banner.remove(), 900);
   },
 
   // Лёгкая встряска поля — усиливает ощущение мощного каскада.

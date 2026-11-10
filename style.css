@@ -948,9 +948,9 @@ button {
 .gem.special-colorized .special-gem-icon {
   position: relative;
   z-index: 0;
+  /* Цвет матча читается по мягкому свечению вокруг силуэта, без кольца. */
+  filter: drop-shadow(0 0 3px var(--special-tint)) drop-shadow(0 0 7px var(--special-tint));
 }
-
-/* Keep the approved sprite colors; the outer ring identifies its match color. */
 
 
 /* Level obstacles sit above the fruit so their state is readable at a glance. */
@@ -1086,15 +1086,9 @@ button {
   background: none;
   border-radius: 50%;
   box-shadow: none;
-  animation: rocket-pulse 1.32s ease-in-out infinite;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-@keyframes rocket-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); }
 }
 
 /* PNG-артворки спецфишек; PNG ракеты ориентирован по направлению выстрела. */
@@ -1109,6 +1103,22 @@ button {
 }
 .gem.rocket-row .special-gem-icon { transform: rotate(90deg); }
 .gem.rocket-col .special-gem-icon { transform: none; }
+/* Цвет матча: маленькая точка в углу, читается на телефоне лучше кольца. */
+.special-color-dot {
+  position: absolute;
+  left: 7%;
+  bottom: 7%;
+  z-index: 2;
+  width: 21%;
+  height: 21%;
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 50%;
+  background: var(--special-tint);
+  border: max(1px, .03em) solid rgba(255, 255, 255, .95);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .38);
+  pointer-events: none;
+}
 .gem.pumpkin .gem-inner {
   background: none;
   border-radius: 50%;
@@ -1118,6 +1128,9 @@ button {
   background: none;
   border-radius: 50%;
   box-shadow: none;
+}
+.gem.rainbow .special-gem-icon {
+  filter: drop-shadow(0 0 4px rgba(255, 225, 120, .9));
 }
 
 .pumpkin-burst {
@@ -1235,6 +1248,14 @@ button {
   box-shadow: 0 4px 0 rgba(0,0,0,0.15);
   pointer-events: none;
   animation: combo-pop 0.48s cubic-bezier(.3,1.6,.4,1) forwards;
+}
+.combo-banner.special {
+  font-size: 21px;
+  letter-spacing: 1px;
+  color: #5a2b06;
+  background: linear-gradient(180deg, #ffd75e, #f08a1e);
+  padding: 7px 24px;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.18), 0 0 18px rgba(255, 190, 60, 0.7);
 }
 @keyframes combo-pop {
   0% { transform: translate(-50%, 6px) scale(0.4); opacity: 0; }
@@ -1841,16 +1862,6 @@ button {
   pointer-events: none;
 }
 .gem.matched .gem-inner { animation: match-shrink var(--clear-duration, 300ms) ease-in-out forwards; }
-.gem.special-colorized::after {
-  content: '';
-  position: absolute;
-  inset: 6%;
-  z-index: 2;
-  border: 2px solid var(--special-tint);
-  border-radius: 50%;
-  box-shadow: 0 0 9px 2px rgba(255, 239, 160, .62);
-  pointer-events: none;
-}
 @keyframes selection-glow { from { opacity: .76; transform: scale(.97); } to { opacity: 1; transform: scale(1.035); } }
 @keyframes match-flare { from { opacity: .95; transform: scale(.45); } to { opacity: 0; transform: scale(1.55); } }
 @keyframes match-shrink { 0% { opacity: 1; transform: scale(1); } 30% { opacity: 1; transform: scale(1.08); } 100% { opacity: 0; transform: scale(.35); } }
@@ -1949,12 +1960,13 @@ button {
 }
 .gem.match-preview .gem-inner {
   transform: scale(1.08);
-  outline: 2px solid #fff4a5;
+  outline: 2px solid rgba(255, 255, 255, .95);
   outline-offset: -5px;
 }
 .gem.effect-target .gem-inner {
-  outline: 2px solid #fff4a5;
+  outline: 2px solid #ffb15c;
   outline-offset: -5px;
+  filter: drop-shadow(0 0 6px rgba(255, 150, 60, .85));
 }
 @media (prefers-reduced-motion: reduce) {
   .gem, .gem-inner { transition-duration: 0.01ms; }
