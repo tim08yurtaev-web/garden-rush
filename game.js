@@ -63,11 +63,11 @@ const TEXT = {
     boosterStarPackCount: 'Звёздных наград: {count}', boosterChoiceTitle: 'Выбери предмет',
     boosterChoiceHint: 'Каждые 5 новых звёзд дают один заряд на выбор.', boosterChoiceClose: 'Закрыть',
     boosterEndlessHint: 'В бесконечном режиме заряды обновляются на каждой стадии.',
-    boosterTutorialShovel: 'Тебе открылась лопата! Нажми на неё внизу, затем на любую фишку — она уберётся без хода.',
-    boosterTutorialRake: 'Тебе открылись грабли! Нажми на них, затем на фишку — очистятся вся её строка и столбец.',
-    boosterTutorialHammer: 'Тебе открылся молот! Нажми на него, затем на фишку — разобьётся область 3×3, включая корни и лёд.',
-    boosterTutorialWatering: 'Тебе открылась лейка! Нажми на неё, затем на свободную клумбу — цветок распустится без хода.',
-    boosterTutorialPickCell: 'Теперь выбери клетку на поле.',
+    boosterTutorialShovel: 'Лопата открыта! Шаг 1: нажми на неё внизу. Шаг 2: нажми на подсвеченную фишку — она уберётся без хода.',
+    boosterTutorialRake: 'Грабли открыты! Шаг 1: нажми на них внизу. Шаг 2: нажми на подсвеченную фишку — очистятся её строка и столбец.',
+    boosterTutorialHammer: 'Молот открыт! Шаг 1: нажми на него внизу. Шаг 2: нажми на подсвеченную фишку — разобьётся область 3×3 вместе с корнями и льдом.',
+    boosterTutorialWatering: 'Лейка открыта! Шаг 1: нажми на неё внизу. Шаг 2: нажми на подсвеченную клумбу — цветок распустится без хода.',
+    boosterTutorialPickCell: 'Шаг 2: нажми на подсвеченную клетку.',
     boosterTutorialWrong: 'Сначала используй подсвеченный предмет.',
     boosterUnlocked: '«{name}» теперь в твоём наборе!',
     boosterNoUnlocked: 'Предметы откроются по мере прохождения уровней.',
@@ -152,11 +152,11 @@ const TEXT = {
     boosterStarPackCount: 'Star rewards: {count}', boosterChoiceTitle: 'Choose a power-up',
     boosterChoiceHint: 'Every 5 new stars gives one charge of your choice.', boosterChoiceClose: 'Close',
     boosterEndlessHint: 'In Endless Garden, charges refresh every task.',
-    boosterTutorialShovel: 'You unlocked the shovel! Tap it below, then tap any tile — the tile clears without using a move.',
-    boosterTutorialRake: 'You unlocked the rake! Tap it, then tap a tile — its whole row and column will be cleared.',
-    boosterTutorialHammer: 'You unlocked the hammer! Tap it, then tap a tile — a 3×3 area breaks, including roots and ice.',
-    boosterTutorialWatering: 'You unlocked the watering can! Tap it, then tap an empty flowerbed — the flower blooms without using a move.',
-    boosterTutorialPickCell: 'Now pick a tile on the board.',
+    boosterTutorialShovel: 'Shovel unlocked! Step 1: tap it below. Step 2: tap the highlighted tile — it clears without using a move.',
+    boosterTutorialRake: 'Rake unlocked! Step 1: tap it below. Step 2: tap the highlighted tile — its row and column will be cleared.',
+    boosterTutorialHammer: 'Hammer unlocked! Step 1: tap it below. Step 2: tap the highlighted tile — a 3×3 area breaks, including roots and ice.',
+    boosterTutorialWatering: 'Watering can unlocked! Step 1: tap it below. Step 2: tap the highlighted flowerbed — the flower blooms without using a move.',
+    boosterTutorialPickCell: 'Step 2: tap the highlighted cell.',
     boosterTutorialWrong: 'Use the highlighted power-up first.',
     boosterUnlocked: '{name} is now in your kit!',
     boosterNoUnlocked: 'Power-ups unlock as you progress through levels.',
@@ -2306,32 +2306,68 @@ const Board = {
     const cell = this.boosterTutorialTarget(id);
     this.boosterTutorial = { id, phase: 'pick', cell };
     $('booster-' + id)?.classList.add('booster-tutorial');
+    this.gridEl.classList.add('tutorial-lock');
     const hint = $('tutorial-hint');
     hint.textContent = t(BOOSTER_TUTORIAL_KEYS[id]);
     hint.classList.remove('hidden');
-    if (cell) this.grid[cell.row][cell.col].el?.classList.add('tutorial-highlight');
+    if (cell) {
+      const targetEl = this.grid[cell.row][cell.col].el;
+      targetEl?.classList.add('tutorial-highlight');
+      if (targetEl) {
+        const pointer = document.createElement('div');
+        pointer.className = 'tutorial-target-pointer';
+        pointer.textContent = '▼';
+        pointer.setAttribute('aria-hidden', 'true');
+        targetEl.appendChild(pointer);
+      }
+    }
   },
 
   boosterTutorialTarget(id) {
-    const cells = [];
+    const middle = (this.size - 1) / 2;
+    const distance = (row, col) => (row - middle) ** 2 + (col - middle) ** 2;
+    const candidates = [];
     for (let row = 0; row < this.size; row++) {
       for (let col = 0; col < this.size; col++) {
         const cell = this.grid[row][col];
-        if (!cell.active || this.isImmobile(cell)) continue;
+        if (!cell.active) continue;
         if (id === 'watering') {
           const key = row + '_' + col;
-          if (!this.flowerbeds?.has(key) || this.bloomedBeds.has(key)) continue;
+          if (!this.flowerbeds?.has(key) || this.bloomedBeds.has(key) || this.isImmobile(cell)) continue;
+        } else if (id !== 'hammer' && this.isImmobile(cell)) {
+          // Молот специально учит бить по корням и льду, остальным нужна обычная клетка.
+          continue;
         }
-        cells.push({ row, col });
+        candidates.push({
+          row,
+          col,
+          demonstrates: id === 'hammer' && this.hasObstacleAround(row, col),
+          distance: distance(row, col),
+        });
       }
     }
-    return cells.length ? cells[Math.floor(cells.length / 2)] : null;
+    // Цель ближе к центру: у края подсветку срезает рамка поля.
+    candidates.sort((a, b) => Number(b.demonstrates) - Number(a.demonstrates) || a.distance - b.distance);
+    return candidates.length ? { row: candidates[0].row, col: candidates[0].col } : null;
+  },
+
+  hasObstacleAround(row, col) {
+    for (let r = row - 1; r <= row + 1; r++) {
+      for (let c = col - 1; c <= col + 1; c++) {
+        if (!this.inBounds(r, c)) continue;
+        const cell = this.grid[r][c];
+        if (this.isCaged(cell) || this.isFrozen(cell)) return true;
+      }
+    }
+    return false;
   },
 
   finishBoosterTutorial(id) {
     if (!this.boosterTutorial || this.boosterTutorial.id !== id) return;
     const { cell } = this.boosterTutorial;
     if (cell) this.grid[cell.row]?.[cell.col]?.el?.classList.remove('tutorial-highlight');
+    this.gridEl.querySelectorAll('.tutorial-target-pointer').forEach((el) => el.remove());
+    this.gridEl.classList.remove('tutorial-lock');
     $('booster-' + id)?.classList.remove('booster-tutorial');
     this.boosterTutorial = null;
     $('tutorial-hint').classList.add('hidden');

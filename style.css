@@ -837,22 +837,40 @@ button {
 
 .tutorial-hint.hidden { display: none; }
 
-.board-grid.tutorial-lock .gem:not(.tutorial-highlight) {
+.board-grid.tutorial-lock .gem:not(.tutorial-highlight):not(.booster-target) {
   filter: grayscale(0.6) brightness(0.7);
   cursor: not-allowed;
 }
+.board-grid.booster-targeting.tutorial-lock .gem { cursor: crosshair; }
 
 .gem.tutorial-highlight { z-index: 5; }
 
 .gem.tutorial-highlight .gem-inner {
   animation: tutorial-pulse 0.9s ease-in-out infinite alternate;
   border-radius: 50%;
-  box-shadow: 0 0 0 4px #fff5a8, 0 0 18px 7px rgba(255, 222, 83, 0.95), inset 0 -4px 0 rgba(0,0,0,0.15);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px #ff9d1f, 0 0 22px 9px rgba(255, 150, 30, 0.95), inset 0 -4px 0 rgba(0,0,0,0.15);
 }
 
 .gem.tutorial-highlight .obstacle-overlay {
   animation: tutorial-pulse 0.9s ease-in-out infinite alternate;
-  box-shadow: 0 0 0 4px #fff5a8, 0 0 18px 7px rgba(255, 222, 83, 0.95);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px #ff9d1f, 0 0 22px 9px rgba(255, 150, 30, 0.95);
+}
+
+.tutorial-target-pointer {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 1px);
+  z-index: 6;
+  transform: translateX(-50%);
+  color: #ff8a00;
+  font: 900 clamp(14px, 3.6vw, 18px)/1 system-ui, sans-serif;
+  text-shadow: 0 2px 0 #fff, 1px 0 #fff, -1px 0 #fff, 0 0 8px rgba(255, 255, 255, .9);
+  animation: tutorial-target-bob .65s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes tutorial-target-bob {
+  from { transform: translate(-50%, -3px); }
+  to { transform: translate(-50%, 3px); }
 }
 
 .tutorial-swipe-arrow {
