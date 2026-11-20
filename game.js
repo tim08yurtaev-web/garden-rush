@@ -104,6 +104,7 @@ const TEXT = {
     tutorialPumpkin: 'Сделай подсвеченный ход и собери L-комбинацию для тыквы.',
     tutorialRainbow: 'Сделай подсвеченный ход и собери 5 фишек для радужного цветка.',
     tutorialCombo: 'Объедини ракету и тыкву одним ходом. Остальные ходы пока закрыты.',
+    tutorialRainbowCombo: 'Соедини радужный цветок и ракету: ракета выстрелит по всем фишкам своего цвета. Остальные ходы пока закрыты.',
     tutorialRoots: 'Комбинация рядом ослабит корни. Нужно два удара, чтобы освободить фрукт.',
     tutorialIce: 'Собери комбинацию с замороженным фруктом: лёд треснет, а фрукт останется на поле.',
     noMoves: 'Нет ходов — перемешиваем поле…', combo: 'КОМБО ×', comboSpecial: 'КОМБО!', newRecord: 'Новый рекорд!',
@@ -193,6 +194,7 @@ const TEXT = {
     tutorialPumpkin: 'Make the highlighted move to form an L-shape and create a pumpkin.',
     tutorialRainbow: 'Make the highlighted move to match 5 tiles and create a rainbow flower.',
     tutorialCombo: 'Combine the rocket and pumpkin in one move. Other moves are locked for now.',
+    tutorialRainbowCombo: 'Combine the rainbow flower and the rocket: the rocket fires through every tile of its color. Other moves are locked for now.',
     tutorialRoots: 'Match next to the roots to weaken them. It takes two hits to free the fruit.',
     tutorialIce: 'Match next to the frozen fruit: the ice will crack, but the fruit will stay on the board.',
     noMoves: 'No moves available — shuffling…', combo: 'COMBO ×', comboSpecial: 'COMBO!', newRecord: 'New record!',
@@ -1282,6 +1284,14 @@ function $(id) { return document.getElementById(id); }
 function randomInt(max) { return Math.floor(Math.random() * max); }
 function randomGem() { return GEM_IDS[randomInt(GEM_IDS.length)]; }
 function delay(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+// Кадр нужен, чтобы браузер успел применить стили, но в свёрнутой вкладке
+// requestAnimationFrame не срабатывает — подстраховываемся таймером.
+function nextFrame() {
+  return Promise.race([
+    new Promise((resolve) => requestAnimationFrame(() => resolve())),
+    delay(300),
+  ]);
+}
 // Keep movement and clearing in sync with the CSS durations below.
 const MOVE_MS = 260;
 const CLEAR_MS = 300;
@@ -1303,7 +1313,7 @@ function updateLanguageButtons() {
 }
 
 function tutorialPromptKey(levelId) {
-  return ({ 2: 'tutorialRocket', 4: 'tutorialPumpkin', 8: 'tutorialRainbow', 10: 'tutorialCombo', 11: 'tutorialRoots', 15: 'tutorialIce', 31: 'tutorialFlowers', 35: 'tutorialFlowerRoots', 37: 'tutorialFlowerIce' })[levelId];
+  return ({ 2: 'tutorialRocket', 4: 'tutorialPumpkin', 6: 'tutorialCombo', 8: 'tutorialRainbow', 10: 'tutorialRainbowCombo', 11: 'tutorialRoots', 15: 'tutorialIce', 31: 'tutorialFlowers', 35: 'tutorialFlowerRoots', 37: 'tutorialFlowerIce' })[levelId];
 }
 
 function cellAriaLabel(cell) {
@@ -2198,8 +2208,9 @@ const Board = {
     const lessons = {
       2: { from: [2, 3], to: [3, 3], prompt: t('tutorialRocket'), cells: [[[3, 2], 'apple'], [[3, 3], 'corn'], [[3, 4], 'apple'], [[3, 5], 'apple'], [[2, 3], 'apple']] },
       4: { from: [2, 1], to: [2, 2], prompt: t('tutorialPumpkin'), cells: [[[2, 1], 'corn'], [[2, 2], 'berry'], [[2, 3], 'corn'], [[2, 4], 'corn'], [[3, 2], 'corn'], [[4, 2], 'corn']] },
+      6: { from: [5, 3], to: [5, 4], prompt: t('tutorialCombo'), specials: [[[5, 3], 'rocket-row', 'apple'], [[5, 4], 'pumpkin', 'corn']] },
       8: { from: [0, 3], to: [1, 3], prompt: t('tutorialRainbow'), cells: [[[1, 1], 'eggplant'], [[1, 2], 'eggplant'], [[1, 3], 'corn'], [[1, 4], 'eggplant'], [[1, 5], 'eggplant'], [[0, 3], 'eggplant']] },
-      10: { from: [5, 3], to: [5, 4], prompt: t('tutorialCombo'), specials: [[[5, 3], 'rocket-row', 'apple'], [[5, 4], 'pumpkin', 'corn']] },
+      10: { from: [5, 3], to: [5, 4], prompt: t('tutorialRainbowCombo'), specials: [[[5, 3], 'rainbow', 'apple'], [[5, 4], 'rocket-row', 'corn']] },
       11: { from: [2, 4], to: [3, 4], prompt: t('tutorialRoots'), targets: [[2, 3]], cells: [[[2, 3], 'corn'], [[2, 4], 'berry'], [[3, 2], 'berry'], [[3, 3], 'berry'], [[3, 4], 'apple']] },
       15: { from: [2, 4], to: [3, 4], prompt: t('tutorialIce'), targets: [[3, 3]], cells: [[[2, 4], 'berry'], [[3, 2], 'berry'], [[3, 3], 'berry'], [[3, 4], 'apple']] },
       31: { from: [2, 3], to: [2, 2], prompt: t('tutorialFlowers'), targets: [[3, 2]], cells: [[[1, 2], 'apple'], [[2, 2], 'corn'], [[3, 2], 'apple'], [[2, 3], 'apple']] },
@@ -2946,6 +2957,15 @@ const Board = {
 
   /* ---------- обмен элементов ---------- */
 
+  // Ждём анимации, но не бесконечно: в свёрнутой вкладке или при заблокированном
+  // экране телефона шкала времени стоит, и animation.finished может не прийти.
+  async waitForAnimations(animations, fallbackMs) {
+    await Promise.race([
+      Promise.all(animations.map(animation => animation.finished.catch(() => {}))),
+      delay(Math.max(Number(fallbackMs) || 0, 400) * 3),
+    ]);
+  },
+
   async waitForTileMotion(elements, fallbackMs) {
     // Reading animations flushes pending styles. A timer alone can release input
     // one frame before the browser has actually finished moving the tiles.
@@ -2955,7 +2975,7 @@ const Board = {
     }
     const animations = elements.flatMap(el => el.getAnimations())
       .filter(animation => animation.transitionProperty === 'transform');
-    await Promise.all(animations.map(animation => animation.finished.catch(() => {})));
+    await this.waitForAnimations(animations, fallbackMs);
   },
 
   async waitForEffects(names, fallbackMs) {
@@ -2967,7 +2987,7 @@ const Board = {
     // Decorative loops (for example a rocket's idle pulse) must not block play.
     const animations = this.gridEl.getAnimations({ subtree: true })
       .filter(animation => names.includes(animation.animationName));
-    await Promise.all(animations.map(animation => animation.finished.catch(() => {})));
+    await this.waitForAnimations(animations, fallbackMs);
   },
 
   async trySwap(a, b) {
@@ -3766,7 +3786,7 @@ const Board = {
         collapseChunk(col, chunkTop, segment.bottom);
       });
     }
-    if (animate) await new Promise(requestAnimationFrame);
+    if (animate) await nextFrame();
     // Пропуск финала может открыть следующий уровень до следующего кадра.
     if (this.grid !== fillingGrid) return;
     this.gridEl.classList.toggle('falling', animate);
