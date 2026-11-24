@@ -103,7 +103,7 @@ const TEXT = {
     tutorialRocket: 'Обменяй подсвеченные фишки и создай цветочную ракету.',
     tutorialPumpkin: 'Сделай подсвеченный ход и собери L-комбинацию для тыквы.',
     tutorialRainbow: 'Сделай подсвеченный ход и собери 5 фишек для радужного цветка.',
-    tutorialCombo: 'Объедини ракету и тыкву одним ходом. Остальные ходы пока закрыты.',
+    tutorialCombo: 'Объедини ракету и тыкву одним ходом. Спецфишку можно сдвинуть на соседнюю клетку — она сработает.',
     tutorialRainbowCombo: 'Соедини радужный цветок и ракету: ракета выстрелит по всем фишкам своего цвета. Остальные ходы пока закрыты.',
     tutorialRoots: 'Комбинация рядом ослабит корни. Нужно два удара, чтобы освободить фрукт.',
     tutorialIce: 'Собери комбинацию с замороженным фруктом: лёд треснет, а фрукт останется на поле.',
@@ -193,7 +193,7 @@ const TEXT = {
     tutorialRocket: 'Swap the highlighted tiles to create a flower rocket.',
     tutorialPumpkin: 'Make the highlighted move to form an L-shape and create a pumpkin.',
     tutorialRainbow: 'Make the highlighted move to match 5 tiles and create a rainbow flower.',
-    tutorialCombo: 'Combine the rocket and pumpkin in one move. Other moves are locked for now.',
+    tutorialCombo: 'Combine the rocket and pumpkin in one move. Swipe any power-up onto a neighbour to fire it.',
     tutorialRainbowCombo: 'Combine the rainbow flower and the rocket: the rocket fires through every tile of its color. Other moves are locked for now.',
     tutorialRoots: 'Match next to the roots to weaken them. It takes two hits to free the fruit.',
     tutorialIce: 'Match next to the frozen fruit: the ice will crack, but the fruit will stay on the board.',
@@ -3024,11 +3024,11 @@ const Board = {
       forcedAction = { kind: 'rainbow', row: a.row, col: a.col, targetType: cellA.type };
     }
 
-    // Ракета срабатывает ТОЛЬКО если её задействовали в реальной
-    // комбинации (она попадёт в findMatches()/цепную реакцию ниже по её
-    // цвету — см. buildClearPlan). Простое перемещение ракеты соседним
-    // свайпом без образования тройки её больше не активирует.
+    // Спецфишка срабатывает и от свайпа: ракету или тыкву можно поменять
+    // с обычной фишкой, даже если тройка при этом не собирается.
+    // Радужный цветок работает так же, но забирает цвет второй фишки.
     const matches = this.findMatches();
+    if (matches.length === 0 && !forcedAction) forcedAction = this.swipeActivation(cellA, cellB, b, a);
     if (matches.length === 0 && !forcedAction) {
       // нет комбинации — возвращаем элементы обратно
       Sound.play('invalid');
@@ -3046,6 +3046,19 @@ const Board = {
     await this.resolveCascade(b, 1, forcedAction); // b — позиция, куда пришёл двигавшийся элемент
     this.busy = false;
     this.afterMoveChecks();
+  },
+
+  // Свайп спецфишки с обычной фишкой запускает её без троек.
+  // Позиции уже после обмена: cellA лежит в posA, cellB — в posB.
+  swipeActivation(cellA, cellB, posA, posB) {
+    const fires = (cell) => cell.special === 'rocket-row' || cell.special === 'rocket-col' || cell.special === 'pumpkin';
+    if (fires(cellA) && !cellB.special) {
+      return { kind: 'special', row: posA.row, col: posA.col, special: cellA.special };
+    }
+    if (fires(cellB) && !cellA.special) {
+      return { kind: 'special', row: posB.row, col: posB.col, special: cellB.special };
+    }
+    return null;
   },
 
   swapData(a, b) {
@@ -3438,6 +3451,18 @@ const Board = {
       }
     } else if (forcedAction && forcedAction.kind === 'combo') {
       comboKeys = this.applySpecialCombo(forcedAction, clearSet, countedCells, countedKeys, protectedKeys, firedSpecials);
+    } else if (forcedAction && forcedAction.kind === 'special') {
+      const key = forcedAction.row + '_' + forcedAction.col;
+      const cell = this.grid[forcedAction.row][forcedAction.col];
+      if (cell.special === forcedAction.special) {
+        comboKeys.add(key);
+        if (!countedKeys.has(key)) {
+          countedKeys.add(key);
+          countedCells.push({ row: forcedAction.row, col: forcedAction.col, type: cell.type });
+        }
+        if (!clearSet.has(key)) clearSet.set(key, { row: forcedAction.row, col: forcedAction.col });
+        this.activateSpecial(forcedAction.special, forcedAction, clearSet, countedCells, protectedKeys, firedSpecials);
+      }
     }
 
     // Спецфишки, попавшие в комбинацию, запускают свои эффекты и цепочки.
