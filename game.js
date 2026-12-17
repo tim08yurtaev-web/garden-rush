@@ -38,7 +38,7 @@ const TEXT = {
     welcomeStart: 'Начнём!',
     howToPlay: 'Как играть',
     endlessTitle: 'Бесконечный сад',
-    endlessRules: 'Начни с 20 ходов. За каждое задание получай +6 ходов. В запасе максимум 30 ходов. На каждой стадии — по одному заряду каждого предмета; за каждую вторую стадию — награда в запас, не больше двух в день.',
+    endlessRules: 'Начни с 20 ходов. За каждое задание получай +8 ходов, в запасе до 40. Каждая стадия — новое поле со своей формой, препятствиями и спецфишками. На каждой стадии — по заряду каждого предмета; за каждую вторую стадию — награда в запас, не больше двух в день.',
     endlessLocked: 'Доступно с 10-го уровня.',
     endlessStart: 'Начать забег', endlessResume: 'Продолжить забег',
     endlessStage: '∞ ЗАДАНИЕ {stage}', endlessAdvance: 'Задание выполнено! +{moves} ходов',
@@ -128,7 +128,7 @@ const TEXT = {
     welcomeStart: 'Let’s go!',
     howToPlay: 'How to play',
     endlessTitle: 'Endless Garden',
-    endlessRules: 'Start with 20 moves. Every task awards +6 moves. Keep up to 30 moves in reserve. Each task gives one charge of every power-up; every second task adds one charge to your stock, up to two per day.',
+    endlessRules: 'Start with 20 moves. Every task awards +8 moves, keep up to 40 in reserve. Each stage brings a new board with its own shape, obstacles and power-ups. Each task gives one charge of every power-up; every second task adds one charge to your stock, up to two per day.',
     endlessLocked: 'Unlocked from level 10.',
     endlessStart: 'Start run', endlessResume: 'Continue run',
     endlessStage: '∞ TASK {stage}', endlessAdvance: 'Task complete! +{moves} moves',
@@ -296,6 +296,11 @@ const BOOSTER_TUTORIAL_KEYS = {
 const STAR_PACK_SIZE = 5;
 const ENDLESS_UNLOCK_LEVEL = 10;
 const ENDLESS_DAILY_REWARD_LIMIT = 2;
+const ENDLESS_START_MOVES = 20;
+const ENDLESS_MOVE_REWARD = 8;
+const ENDLESS_MOVE_CAP = 40;
+const ENDLESS_MAX_GOALS = 4;
+const ENDLESS_BASE_AREA = 52;
 
 // Описание целей уровня. type: 'collect' (собрать N элементов
 // определённого вида) или 'score' (набрать N очков).
@@ -1855,37 +1860,83 @@ function closeLevelInfo() {
 // поле между ходами: закрытие во время каскада вернёт к началу этого хода.
 const Endless = {
   unlocked() { return progress.unlockedLevel >= ENDLESS_UNLOCK_LEVEL; },
-  moveReward(stage) { return 6; },
+  moveReward(stage) { return ENDLESS_MOVE_REWARD; },
 
-  level(stage, board = null) {
+  // Каждый этап — новое поле случайной формы. До 4-го этапа поле обычное,
+  // чтобы игрок успел освоиться.
+  shapeArea(name) { return (SHAPES[name] || SHAPES.rounded).join('').split('1').length - 1; },
+  pickShape(stage) {
+    if (stage < 4) return 'rounded';
+    const names = Object.keys(SHAPES);
+    return names[randomInt(names.length)];
+  },
+
+  // Препятствия почти на каждом этапе с 4-го, количество растёт до 7.
+  // Каждый шестой этап — передышка без препятствий.
+  obstaclePlan(stage) {
+    if (stage < 4 || stage % 6 === 0) return { cages: 0, ice: 0 };
+    const count = Math.min(7, 1 + Math.floor((stage - 4) / 2));
+    const cages = stage % 2 === 0 ? Math.ceil(count / 2) : Math.floor(count / 2);
+    return { cages, ice: count - cages };
+  },
+
+  // С 3-го этапа на старте есть спецфишка, с 7-го — две.
+  startingSpecialCount(stage) {
+    if (stage < 3) return 0;
+    return stage >= 7 ? 2 : 1;
+  },
+
+  level(stage, board = null, shapeName = null) {
+    const shapeKey = shapeName || this.pickShape(stage);
+    const scale = Math.min(1, this.shapeArea(shapeKey) / ENDLESS_BASE_AREA);
+    const amountFor = (base) => Math.max(8, Math.round(base * scale));
     const types = Object.keys(GEM_TYPES);
-    const first = types[(stage - 1) % types.length];
-    const amount = stage < 4 ? 18 + stage * 2 : 12 + Math.floor(stage / 3) * 2;
-    const collect = (gem) => {
+    const goals = [];
+    const collect = (gem, base) => {
       const start = board?.collected[gem] || 0;
-      return { type: 'collect', gem, start, amount: start + amount };
+      return { type: 'collect', gem, start, amount: start + amountFor(base) };
     };
-    return { id: 0, mode: 'endless', stage, moves: 20, shape: SHAPES.rounded,
-      starThresholds: [1, 2, 3], goals: stage < 4 ? [collect(first)]
-        : [collect(first), collect(types[(stage + 1) % types.length])] };
+    if (stage <= 3) {
+      goals.push(collect(types[(stage - 1) % types.length], 18 + stage * 2));
+    } else {
+      // С 10-го этапа на передышке (каждый 6-й) — три фрукта, иначе два.
+      const count = stage >= 10 && stage % 6 === 0 ? 3 : 2;
+      const offset = (stage * 2) % types.length;
+      const base = count === 3 ? 9 + Math.floor((stage - 10) / 5) * 2 : 12 + Math.floor((stage - 4) / 4) * 2;
+      for (let i = 0; i < count; i++) goals.push(collect(types[(offset + i) % types.length], base));
+    }
+    const plan = this.obstaclePlan(stage);
+    if (plan.cages) {
+      const start = board?.cagesFreed || 0;
+      goals.push({ type: 'cage', start, amount: start + plan.cages });
+    }
+    if (plan.ice) {
+      const start = board?.iceCleared || 0;
+      goals.push({ type: 'ice', start, amount: start + plan.ice });
+    }
+    return { id: 0, mode: 'endless', stage, moves: ENDLESS_START_MOVES,
+      shapeKey, shape: SHAPES[shapeKey], starThresholds: [1, 2, 3], goals };
   },
 
   readRun() {
     const run = progress.endlessRun;
     const integer = (value, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(value) && value >= 0 && value <= max;
     if (!run || run.version !== 1 || !integer(run.stage) || run.stage < 1 ||
-        !integer(run.moves, 30) || run.moves < 1 || !integer(run.score) ||
+        !integer(run.moves, ENDLESS_MOVE_CAP) || run.moves < 1 || !integer(run.score) ||
         !integer(run.cagesFreed) || !integer(run.iceCleared) ||
+        (run.shape != null && !Object.hasOwn(SHAPES, run.shape)) ||
         !run.collected || !Object.keys(GEM_TYPES).every(type => integer(run.collected[type] || 0)) ||
-        !Array.isArray(run.goals) || !run.goals.length || run.goals.length > 3 ||
+        !Array.isArray(run.goals) || !run.goals.length || run.goals.length > ENDLESS_MAX_GOALS ||
         !run.goals.every(goal => goal && ['collect', 'cage', 'ice'].includes(goal.type) &&
           (goal.type !== 'collect' || Boolean(GEM_TYPES[goal.gem])) && integer(goal.start) &&
           integer(goal.amount) && goal.amount > goal.start) ||
         (run.boosters != null && (typeof run.boosters !== 'object' ||
           !BOOSTER_IDS.every((id) => integer(run.boosters[id], 1)))) ||
         !Array.isArray(run.grid) || run.grid.length !== BOARD_SIZE) return null;
+    // Старые забеги сохраняли только скруглённое поле.
+    const shape = SHAPES[run.shape || 'rounded'];
     const valid = run.grid.every((row, r) => Array.isArray(row) && row.length === BOARD_SIZE && row.every((cell, c) => {
-      const active = SHAPES.rounded[r][c] === '1';
+      const active = shape[r][c] === '1';
       return cell && cell.active === active && (active ? Boolean(GEM_TYPES[cell.type]) : cell.type === null) &&
         (cell.special === null || (active && Object.hasOwn(SPECIAL_IMAGES, cell.special))) &&
         integer(cell.cageHits, 2) && integer(cell.iceHits, 1) && !(cell.cageHits && cell.iceHits) &&
@@ -1894,16 +1945,22 @@ const Endless = {
     return valid ? run : null;
   },
 
+  snapshotGrid() {
+    return Board.grid.map(row => row.map(cell => ({ type: cell.type, active: cell.active,
+      special: cell.special || null, cageHits: cell.cageHits || 0, iceHits: cell.iceHits || 0,
+      rootMaxHits: cell.rootMaxHits || 2 })));
+  },
+
   save() {
     if (Board.level?.mode !== 'endless' || Board.outcome || Board.busy) return;
     progress.endlessRun = {
-      version: 1, stage: Board.level.stage, goals: Board.level.goals.map(goal => ({ ...goal })),
+      version: 1, stage: Board.level.stage,
+      shape: Board.level.shapeKey || 'rounded',
+      goals: Board.level.goals.map(goal => ({ ...goal })),
       moves: Board.moves, score: Board.score, collected: { ...Board.collected },
       cagesFreed: Board.cagesFreed, iceCleared: Board.iceCleared,
       boosters: { ...(Board.boosterCharges || fullEndlessBoosterCharges()) },
-      grid: Board.grid.map(row => row.map(cell => ({ type: cell.type, active: cell.active,
-        special: cell.special || null, cageHits: cell.cageHits || 0, iceHits: cell.iceHits || 0,
-        rootMaxHits: cell.rootMaxHits || 2 }))),
+      grid: this.snapshotGrid(),
     };
     saveProgress(progress);
   },
@@ -1911,7 +1968,7 @@ const Endless = {
   start(resume = true) {
     if (!this.unlocked()) return;
     const run = resume ? this.readRun() : null;
-    const level = this.level(run?.stage || 1);
+    const level = run ? this.level(run.stage, null, run.shape || 'rounded') : this.level(1);
     if (run) level.goals = run.goals.map(goal => ({ ...goal }));
     ['modal-endless-info', 'modal-endless-result', 'modal-win', 'modal-lose', 'modal-level-info']
       .forEach(id => $(id).classList.add('hidden'));
@@ -1938,27 +1995,78 @@ const Endless = {
     return id;
   },
 
+  // Расставляет препятствия по плану этапа. Возвращает, сколько чего встало.
   addObstacles() {
     const stage = Board.level.stage;
-    if (stage < 6 || stage % 3 !== 0) return;
-    const kind = stage % 6 === 0 ? 'cage' : 'ice';
-    const field = kind === 'cage' ? 'cageHits' : 'iceHits';
+    const plan = this.obstaclePlan(stage);
+    const place = (kind, count) => {
+      if (!count) return 0;
+      const field = kind === 'cage' ? 'cageHits' : 'iceHits';
+      const candidates = Board.grid.flat().filter(cell => cell.active && !cell.special && !Board.isImmobile(cell));
+      let added = 0;
+      while (candidates.length && added < count) {
+        const cell = candidates.splice(randomInt(candidates.length), 1)[0];
+        cell[field] = kind === 'cage' ? 2 : 1;
+        // Не ставим препятствие, если оно перекроет последний доступный ход.
+        if (!Board.hasAnyPossibleMove()) { cell[field] = 0; continue; }
+        if (kind === 'cage') cell.rootMaxHits = 2;
+        if (cell.el) Board.updateTileVisual(cell);
+        added++;
+      }
+      return added;
+    };
+    return { cages: place('cage', plan.cages), ice: place('ice', plan.ice) };
+  },
+
+  // Если препятствие не поместилось, уменьшаем цель, чтобы этап не застрял.
+  syncObstacleGoals(level, actual) {
+    const keep = [];
+    level.goals.forEach((goal) => {
+      if (goal.type === 'cage') {
+        if (actual.cages) keep.push({ ...goal, amount: goal.start + actual.cages });
+      } else if (goal.type === 'ice') {
+        if (actual.ice) keep.push({ ...goal, amount: goal.start + actual.ice });
+      } else keep.push(goal);
+    });
+    level.goals = keep;
+  },
+
+  // Хаос: на старте этапа на поле уже стоят случайные спецфишки.
+  placeStartingSpecials(stage) {
+    const count = this.startingSpecialCount(stage);
+    if (!count) return 0;
+    const kinds = stage >= 5
+      ? ['rocket-row', 'rocket-col', 'pumpkin', 'rainbow']
+      : ['rocket-row', 'rocket-col', 'pumpkin'];
     const candidates = Board.grid.flat().filter(cell => cell.active && !cell.special && !Board.isImmobile(cell));
     let added = 0;
-    const limit = Math.min(5, 2 + Math.floor(stage / 12));
-    while (candidates.length && added < limit) {
+    while (candidates.length && added < count) {
       const cell = candidates.splice(randomInt(candidates.length), 1)[0];
-      cell[field] = kind === 'cage' ? 2 : 1;
-      // Не ставим препятствие, если оно перекроет последний доступный ход.
-      if (!Board.hasAnyPossibleMove()) { cell[field] = 0; continue; }
-      cell.rootMaxHits = 2;
-      Board.updateTileVisual(cell);
+      cell.special = kinds[randomInt(kinds.length)];
       added++;
     }
-    if (added) {
-      const start = kind === 'cage' ? Board.cagesFreed : Board.iceCleared;
-      Board.level.goals.push({ type: kind, start, amount: start + added });
-    }
+    return added;
+  },
+
+  // Переход на следующий этап: новое поле случайной формы, препятствия,
+  // стартовые спецфишки. Счёт, собранное и запас ходов сохраняются.
+  startStage(stage) {
+    const level = this.level(stage, Board);
+    Board.level = level;
+    Board.parseShape(level.shape);
+    Board.generateSolvableBoard();
+    this.placeStartingSpecials(stage);
+    this.syncObstacleGoals(level, this.addObstacles());
+    Board.start(level, {
+      shape: level.shapeKey,
+      moves: Board.moves,
+      score: Board.score,
+      collected: { ...Board.collected },
+      cagesFreed: Board.cagesFreed,
+      iceCleared: Board.iceCleared,
+      boosters: fullEndlessBoosterCharges(),
+      grid: this.snapshotGrid(),
+    });
   },
 
   async afterMove() {
@@ -1967,21 +2075,14 @@ const Endless = {
       Board.busy = true;
       Board.stopIdleHint();
       const completedStage = Board.level.stage;
-      const gained = Math.min(this.moveReward(completedStage), 30 - Board.moves);
+      const gained = Math.min(this.moveReward(completedStage), ENDLESS_MOVE_CAP - Board.moves);
       Board.moves += gained;
-      Board.level = this.level(completedStage + 1, Board);
-      Board.boosterCharges = fullEndlessBoosterCharges();
-      Board.boosterMode = null;
-      // После завершившего задание каскада движок мог пропустить перемешивание.
-      if (!await Board.ensurePossibleMove()) return;
-      this.addObstacles();
       const reward = this.grantBoosterReward(completedStage);
-      Board.busy = false;
+      this.startStage(completedStage + 1);
       Sound.play('win');
       showToast(reward
         ? t('endlessAdvanceWithBooster', { moves: gained, name: boosterName(reward) })
         : t('endlessAdvance', { moves: gained }), reward ? 2600 : 2200);
-      Board.renderHud();
     }
     if (Board.moves <= 0) { this.finish(); return; }
     this.save();
@@ -2050,6 +2151,10 @@ const Board = {
   /* ---------- запуск уровня ---------- */
 
   start(level, snapshot = null) {
+    // Снимок бесконечного забега хранит форму поля: восстанавливаем именно её.
+    if (snapshot && snapshot.shape && Object.hasOwn(SHAPES, snapshot.shape)) {
+      level = { ...level, shape: SHAPES[snapshot.shape], shapeKey: snapshot.shape };
+    }
     clearInterval(this.finaleTimer);
     this.outcome = null;
     this.victoryResult = null;
