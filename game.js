@@ -77,6 +77,25 @@ const TEXT = {
     starPackEarned: 'Звёздная награда: +{count} на выбор!', starPackAvailable: 'Звёздные награды: {count}. Выбери предмет в панели.',
     endlessAdvanceWithBooster: 'Задание выполнено! +{moves} ходов. Награда: +1 «{name}»',
     endlessUnlockToast: 'Бесконечный сад откроется на 10-м уровне.',
+    leaderboardTitle: 'Лучшие игроки',
+    leaderboardOpen: 'Лучшие игроки',
+    leaderboardRefresh: 'Обновить',
+    leaderboardNote: 'Лучший результат каждого игрока в бесконечном режиме.',
+    leaderboardLoading: 'Загружаем таблицу…',
+    leaderboardEmpty: 'Пока никто не играл. Стань первым!',
+    leaderboardError: 'Не удалось связаться с таблицей. Проверь интернет и попробуй ещё раз.',
+    leaderboardPlayer: 'Игрок', leaderboardTasks: 'Задания', leaderboardPoints: 'Очки',
+    leaderboardPersonal: 'Твоё место: {rank} · {score} очков · {stages} заданий',
+    leaderboardNotRanked: 'Ты пока не в таблице — отправь результат забега.',
+    leaderboardSubmitTitle: 'Отправить в таблицу рекордов',
+    leaderboardNickPlaceholder: 'Имя (2–16 букв)',
+    leaderboardSend: 'Отправить', leaderboardSendAgain: 'Ещё раз', leaderboardSending: 'Отправляем…',
+    leaderboardSent: 'Результат в таблице! Твоё место: {rank}',
+    leaderboardSentBest: 'В таблице остался твой лучший результат: {score} очков, {stages} заданий (место {rank})',
+    leaderboardNickError: 'Ник не подошёл: 2–16 букв, цифр, пробелов или _ - . Без ругательств.',
+    leaderboardNickInvalid: 'Введи имя: 2–16 букв, цифр, пробелов или _ - .',
+    leaderboardRateError: 'Слишком часто. Подожди минуту и попробуй снова.',
+    leaderboardErrorShort: 'Не получилось отправить результат. Попробуй ещё раз.',
     loseTitle: 'Попробуй ещё!', map: 'На карту', retry: 'Повторить',
     close: 'Закрыть', goals: 'Цели', playLevel: 'Играть',
     lockedLevel: 'Уровень {id}, закрыт', level: 'Уровень',
@@ -167,6 +186,25 @@ const TEXT = {
     starPackEarned: 'Star reward: +{count} to choose!', starPackAvailable: 'Star rewards: {count}. Choose a power-up in the panel.',
     endlessAdvanceWithBooster: 'Task complete! +{moves} moves. Reward: +1 {name}',
     endlessUnlockToast: 'Endless Garden unlocks at level 10.',
+    leaderboardTitle: 'Top players',
+    leaderboardOpen: 'Top players',
+    leaderboardRefresh: 'Refresh',
+    leaderboardNote: 'Best result of each player in Endless Garden.',
+    leaderboardLoading: 'Loading the leaderboard…',
+    leaderboardEmpty: 'No players yet. Be the first!',
+    leaderboardError: 'Could not reach the leaderboard. Check your connection and try again.',
+    leaderboardPlayer: 'Player', leaderboardTasks: 'Tasks', leaderboardPoints: 'Points',
+    leaderboardPersonal: 'Your place: {rank} · {score} points · {stages} tasks',
+    leaderboardNotRanked: 'You are not on the board yet — submit a run result.',
+    leaderboardSubmitTitle: 'Submit to the leaderboard',
+    leaderboardNickPlaceholder: 'Name (2–16 letters)',
+    leaderboardSend: 'Submit', leaderboardSendAgain: 'Again', leaderboardSending: 'Sending…',
+    leaderboardSent: 'Submitted! Your place: {rank}',
+    leaderboardSentBest: 'Your best stays on the board: {score} points, {stages} tasks (place {rank})',
+    leaderboardNickError: 'Nickname not accepted: 2–16 letters, digits, spaces or _ - . No rude words.',
+    leaderboardNickInvalid: 'Enter a name: 2–16 letters, digits, spaces or _ - .',
+    leaderboardRateError: 'Too many attempts. Wait a minute and try again.',
+    leaderboardErrorShort: 'Could not submit the result. Please try again.',
     loseTitle: 'Try again!', map: 'Map', retry: 'Retry',
     close: 'Close', goals: 'Goals', playLevel: 'Play',
     lockedLevel: 'Level {id}, locked', level: 'Level',
@@ -301,6 +339,12 @@ const ENDLESS_MOVE_REWARD = 8;
 const ENDLESS_MOVE_CAP = 40;
 const ENDLESS_MAX_GOALS = 4;
 const ENDLESS_BASE_AREA = 52;
+// Лидерборд бесконечного режима (Cloudflare Worker + D1).
+const LEADERBOARD_URL = 'https://garden-rush.tim08yurtaev.workers.dev';
+const LEADERBOARD_NICK_MIN = 2;
+const LEADERBOARD_NICK_MAX = 16;
+const LEADERBOARD_DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const LEADERBOARD_NICK_RE = /^[\p{L}\p{N} _.\-]+$/u;
 
 // Описание целей уровня. type: 'collect' (собрать N элементов
 // определённого вида) или 'score' (набрать N очков).
@@ -965,7 +1009,21 @@ function defaultProgress() {
     boosters: emptyBoosterCounts(), boosterUnlockGranted: {}, boosterUpdateSeen: true,
     starPacks: 0, starRewardCounted: 0,
     endlessBoosterDay: '', endlessBoosterCount: 0,
-    endlessRun: null, endlessBestScore: 0, endlessBestStages: 0, endlessIntroSeen: false, lastMapPage: 0, welcomeSeen: false };
+    endlessRun: null, endlessBestScore: 0, endlessBestStages: 0, endlessIntroSeen: false, lastMapPage: 0, welcomeSeen: false,
+    leaderboardId: '', leaderboardNickname: '' };
+}
+
+// Ник для таблицы рекордов: 2–16 букв/цифр/пробелов/_.- без управляющих символов.
+function normalizeLeaderboardNickname(value) {
+  if (typeof value !== 'string') return '';
+  const clean = value.normalize('NFKC')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const chars = [...clean];
+  if (chars.length < LEADERBOARD_NICK_MIN || chars.length > LEADERBOARD_NICK_MAX) return '';
+  if (!LEADERBOARD_NICK_RE.test(clean)) return '';
+  return clean;
 }
 
 // Копия сохранения в хранилище Gem Space: WebView может очистить localStorage,
@@ -1037,6 +1095,8 @@ function normalizeProgress(parsed) {
   loaded.endlessBoosterCount = Math.max(0, Math.min(ENDLESS_DAILY_REWARD_LIMIT,
     Math.floor(Number(loaded.endlessBoosterCount) || 0)));
   loaded.endlessBoosterDay = typeof loaded.endlessBoosterDay === 'string' ? loaded.endlessBoosterDay : '';
+  loaded.leaderboardId = LEADERBOARD_DEVICE_RE.test(parsed.leaderboardId || '') ? parsed.leaderboardId : '';
+  loaded.leaderboardNickname = normalizeLeaderboardNickname(parsed.leaderboardNickname);
   return loaded;
 }
 
@@ -1343,6 +1403,9 @@ function applyLanguage() {
   document.querySelectorAll('[data-i18n-title]').forEach((element) => {
     element.title = t(element.dataset.i18nTitle);
   });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+    element.placeholder = t(element.dataset.i18nPlaceholder);
+  });
   updateLanguageButtons();
   updateMenuProgress();
 
@@ -1363,6 +1426,7 @@ function applyLanguage() {
   }
   if (!$('modal-endless-info').classList.contains('hidden')) Endless.renderInfo();
   if (!$('modal-endless-result').classList.contains('hidden')) Endless.renderResult();
+  if (!$('modal-leaderboard').classList.contains('hidden')) renderLeaderboard();
 }
 
 function setLanguage(language) {
@@ -2101,6 +2165,7 @@ const Endless = {
     Sound.play('lose');
     this.renderResult();
     $('modal-endless-result').classList.remove('hidden');
+    Leaderboard.onRunFinished(Board.score, Board.level.stage - 1);
     $('btn-endless-retry').focus({ preventScroll: true });
   },
 
@@ -2116,14 +2181,247 @@ const Endless = {
     $('endless-saved').textContent = run ? t('endlessSaved', { stage: run.stage, moves: run.moves, score: formatNumber(run.score) }) : '';
     $('btn-endless-play').disabled = !this.unlocked();
     $('btn-endless-play').textContent = t(run ? 'endlessResume' : 'endlessStart');
+    $('btn-leaderboard-info').classList.toggle('hidden', !this.unlocked());
   },
 
   renderResult() {
     $('endless-result-score').textContent = formatNumber(Board.score);
     $('endless-result-stages').textContent = Board.level.stage - 1;
     $('endless-result-record').textContent = this.recordText();
+    Leaderboard.renderPanel();
   },
 };
+
+/* ---------- ТАБЛИЦА РЕКОРДОВ (бесконечный режим) ---------- */
+
+function ensureLeaderboardId() {
+  if (LEADERBOARD_DEVICE_RE.test(progress.leaderboardId || '')) return progress.leaderboardId;
+  let id = '';
+  try {
+    if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') {
+      id = crypto.randomUUID();
+    }
+  } catch (e) {}
+  if (!id) {
+    id = 'd' + Date.now().toString(36) + Math.floor(Math.random() * 0xffffffff).toString(36) +
+      Math.floor(Math.random() * 0xffffffff).toString(36);
+  }
+  id = id.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  if (id.length < 8) id = (id + 'gardenrush').slice(0, 16);
+  progress.leaderboardId = id;
+  saveProgress(progress);
+  return id;
+}
+
+async function leaderboardFetch(path, options = {}, timeoutMs = 8000) {
+  if (typeof fetch !== 'function') throw new Error('offline');
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer = null;
+  if (controller) timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(LEADERBOARD_URL + path, { ...options, ...(controller ? { signal: controller.signal } : {}) });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+const Leaderboard = {
+  run: null,       // { score, stages } последнего завершённого забега
+  status: { state: 'idle' },
+  submitSeq: 0,
+  view: { state: 'idle', top: [], total: 0, personal: null },
+  viewSeq: 0,
+
+  onRunFinished(score, stages) {
+    this.run = {
+      score: Math.max(0, Math.floor(Number(score) || 0)),
+      stages: Math.max(0, Math.floor(Number(stages) || 0)),
+    };
+    this.status = { state: 'idle' };
+    this.submitSeq++;
+    const input = $('leaderboard-nickname');
+    if (input) {
+      input.value = progress.leaderboardNickname || '';
+      input.disabled = false;
+    }
+    this.renderPanel();
+    if (progress.leaderboardNickname && this.run.score > 0) this.submit();
+  },
+
+  async submit() {
+    const run = this.run;
+    if (!run || run.score <= 0) return null;
+    const input = $('leaderboard-nickname');
+    const nickname = normalizeLeaderboardNickname(input ? input.value : progress.leaderboardNickname);
+    if (!nickname) {
+      this.status = { state: 'error', error: 'nickname' };
+      this.renderPanel();
+      input?.focus?.({ preventScroll: true });
+      return this.status;
+    }
+    progress.leaderboardNickname = nickname;
+    if (input) input.value = nickname;
+    saveProgress(progress);
+    const seq = ++this.submitSeq;
+    this.status = { state: 'sending' };
+    this.renderPanel();
+    let next;
+    try {
+      const response = await leaderboardFetch('/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: ensureLeaderboardId(), nickname, score: run.score, stages: run.stages }),
+      });
+      const data = await response.json().catch(() => null);
+      if (response.ok && data && data.ok) {
+        next = { state: 'sent', updated: data.updated !== false, rank: data.rank, best: data.best };
+      } else {
+        const code = data && data.error;
+        next = { state: 'error', error: code === 'nickname' ? 'nickname' : (code === 'rate_limited' ? 'rate' : 'network') };
+      }
+    } catch (e) {
+      next = { state: 'error', error: 'network' };
+    }
+    if (seq !== this.submitSeq) return null;
+    this.status = next;
+    this.renderPanel();
+    return next;
+  },
+
+  statusText(status) {
+    if (!status || status.state === 'idle') return '';
+    if (status.state === 'sending') return t('leaderboardSending');
+    if (status.state === 'sent') {
+      if (status.updated) return t('leaderboardSent', { rank: status.rank });
+      return t('leaderboardSentBest', {
+        rank: status.rank,
+        score: formatNumber(status.best?.score ?? 0),
+        stages: status.best?.stages ?? 0,
+      });
+    }
+    if (status.error === 'nickname') return t('leaderboardNickError');
+    if (status.error === 'rate') return t('leaderboardRateError');
+    return t('leaderboardErrorShort');
+  },
+
+  renderPanel() {
+    const input = $('leaderboard-nickname');
+    const button = $('btn-leaderboard-send');
+    const statusEl = $('leaderboard-status');
+    if (!input || !button || !statusEl) return;
+    const sending = this.status.state === 'sending';
+    input.disabled = sending;
+    button.disabled = sending || !this.run || this.run.score <= 0;
+    button.textContent = t(sending ? 'leaderboardSending'
+      : (this.status.state === 'sent' ? 'leaderboardSendAgain' : 'leaderboardSend'));
+    statusEl.classList.toggle('error', this.status.state === 'error');
+    statusEl.classList.toggle('sent', this.status.state === 'sent');
+    statusEl.textContent = this.statusText(this.status);
+  },
+};
+
+let leaderboardReturnFocus = null;
+
+async function refreshLeaderboard() {
+  const seq = ++Leaderboard.viewSeq;
+  Leaderboard.view = { state: 'loading', top: [], total: 0, personal: null };
+  renderLeaderboard();
+  const device = LEADERBOARD_DEVICE_RE.test(progress.leaderboardId || '') ? progress.leaderboardId : '';
+  const query = '/top?limit=50' + (device ? '&device=' + encodeURIComponent(device) : '');
+  let next;
+  try {
+    const response = await leaderboardFetch(query, { cache: 'no-store' });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data || !data.ok) throw new Error('bad response');
+    next = {
+      state: 'ready',
+      top: Array.isArray(data.top) ? data.top : [],
+      total: Math.max(0, Number(data.total) || 0),
+      personal: data.personal && typeof data.personal === 'object' ? data.personal : null,
+    };
+  } catch (e) {
+    next = { state: 'error', top: [], total: 0, personal: null };
+  }
+  if (seq !== Leaderboard.viewSeq) return;
+  Leaderboard.view = next;
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const list = $('leaderboard-list');
+  const message = $('leaderboard-message');
+  const personal = $('leaderboard-personal');
+  if (!list || !message || !personal) return;
+  const view = Leaderboard.view;
+  list.innerHTML = '';
+  personal.textContent = '';
+  message.classList.remove('error');
+  if (view.state === 'loading' || view.state === 'idle') {
+    message.textContent = t('leaderboardLoading');
+    return;
+  }
+  if (view.state === 'error') {
+    message.classList.add('error');
+    message.textContent = t('leaderboardError');
+    return;
+  }
+  if (!view.top.length) {
+    message.textContent = t('leaderboardEmpty');
+  } else {
+    message.textContent = '';
+    const header = document.createElement('div');
+    header.className = 'leaderboard-row leaderboard-head';
+    ['№', t('leaderboardPlayer'), t('leaderboardTasks'), t('leaderboardPoints')].forEach((text) => {
+      const cell = document.createElement('span');
+      cell.textContent = text;
+      header.appendChild(cell);
+    });
+    list.appendChild(header);
+    view.top.forEach((entry) => {
+      const row = document.createElement('div');
+      row.className = 'leaderboard-row' + (entry.you ? ' you' : '');
+      const rank = document.createElement('span');
+      rank.className = 'lb-rank';
+      rank.textContent = String(entry.rank);
+      const nick = document.createElement('span');
+      nick.className = 'lb-nick';
+      nick.textContent = String(entry.nickname || '');
+      const stages = document.createElement('span');
+      stages.textContent = String(entry.stages ?? 0);
+      const points = document.createElement('span');
+      points.textContent = formatNumber(entry.score ?? 0);
+      row.append(rank, nick, stages, points);
+      list.appendChild(row);
+    });
+  }
+  if (view.personal) {
+    personal.textContent = t('leaderboardPersonal', {
+      rank: view.personal.rank,
+      score: formatNumber(view.personal.score || 0),
+      stages: view.personal.stages || 0,
+    });
+  } else {
+    personal.textContent = t('leaderboardNotRanked');
+  }
+}
+
+function openLeaderboard() {
+  leaderboardReturnFocus = document.activeElement;
+  $('modal-leaderboard').classList.remove('hidden');
+  refreshLeaderboard();
+  $('btn-leaderboard-close').focus({ preventScroll: true });
+}
+
+function closeLeaderboard() {
+  $('modal-leaderboard').classList.add('hidden');
+  Leaderboard.viewSeq++;
+  const target = leaderboardReturnFocus && typeof document.contains === 'function' &&
+    document.contains(leaderboardReturnFocus) && leaderboardReturnFocus.offsetParent !== null
+    ? leaderboardReturnFocus
+    : $('btn-endless-entry');
+  target?.focus?.({ preventScroll: true });
+  leaderboardReturnFocus = null;
+}
 
 const Board = {
   size: BOARD_SIZE,
@@ -4597,6 +4895,21 @@ function bindGlobalUI() {
     }
   });
   $('btn-endless-play').addEventListener('click', () => Endless.start());
+  $('btn-leaderboard-info').addEventListener('click', () => { Sound.play('tap'); openLeaderboard(); });
+  $('btn-leaderboard-open').addEventListener('click', () => { Sound.play('tap'); openLeaderboard(); });
+  $('btn-leaderboard-close').addEventListener('click', closeLeaderboard);
+  $('btn-leaderboard-refresh').addEventListener('click', () => { Sound.play('tap'); refreshLeaderboard(); });
+  $('modal-leaderboard').addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) closeLeaderboard();
+  });
+  $('modal-leaderboard').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { closeLeaderboard(); return; }
+    trapModalFocus(event, 'modal-leaderboard');
+  });
+  $('btn-leaderboard-send').addEventListener('click', () => { Sound.play('tap'); Leaderboard.submit(); });
+  $('leaderboard-nickname').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); Leaderboard.submit(); }
+  });
   $('btn-endless-retry').addEventListener('click', () => Endless.start(false));
   $('btn-endless-map').addEventListener('click', () => {
     $('modal-endless-result').classList.add('hidden');

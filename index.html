@@ -26,7 +26,7 @@
   @media (prefers-reduced-motion: reduce) { #loading-fill { transition: none; } }
 </style>
 <link rel="preload" href="assets/fonts/baloo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261217a">
+<link rel="stylesheet" href="style.css?v=20261217d">
 </head>
 <body class="is-loading">
 
@@ -320,6 +320,7 @@
     <p class="star-hint" id="endless-saved"></p>
     <div class="endless-actions">
       <button class="btn btn-primary" id="btn-endless-play" type="button"></button>
+      <button class="btn btn-secondary" id="btn-leaderboard-info" type="button" data-i18n="leaderboardOpen">Лучшие игроки</button>
       <button class="btn btn-secondary" id="btn-endless-close" data-i18n="close">Закрыть</button>
     </div>
   </div>
@@ -334,15 +335,38 @@
       <div class="modal-stat"><span data-i18n="points">Очки</span><b id="endless-result-score">0</b></div>
     </div>
     <p class="star-hint" id="endless-result-record"></p>
+    <div class="leaderboard-submit" id="leaderboard-submit">
+      <p class="leaderboard-submit-title" data-i18n="leaderboardSubmitTitle">Отправить в таблицу рекордов</p>
+      <div class="leaderboard-nick-row">
+        <input type="text" id="leaderboard-nickname" class="leaderboard-nick-input" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Имя (2–16 букв)" data-i18n-placeholder="leaderboardNickPlaceholder" aria-label="Имя для таблицы рекордов" data-i18n-aria="leaderboardNickPlaceholder">
+        <button type="button" class="btn btn-primary leaderboard-send" id="btn-leaderboard-send" data-i18n="leaderboardSend">Отправить</button>
+      </div>
+      <p class="star-hint leaderboard-status" id="leaderboard-status" role="status"></p>
+    </div>
     <div class="endless-actions">
       <button class="btn btn-primary" id="btn-endless-retry" data-i18n="endlessRetry">Новый забег</button>
+      <button class="btn btn-secondary" id="btn-leaderboard-open" type="button" data-i18n="leaderboardOpen">Лучшие игроки</button>
       <button class="btn btn-secondary" id="btn-endless-map" data-i18n="map">На карту</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="modal-leaderboard" role="dialog" aria-modal="true" aria-labelledby="leaderboard-title">
+  <div class="modal-card leaderboard-card">
+    <h3 class="modal-title" id="leaderboard-title" data-i18n="leaderboardTitle">Лучшие игроки</h3>
+    <p class="leaderboard-note" data-i18n="leaderboardNote">Лучший результат каждого игрока в бесконечном режиме.</p>
+    <div class="leaderboard-list" id="leaderboard-list" role="table"></div>
+    <p class="star-hint leaderboard-personal" id="leaderboard-personal"></p>
+    <p class="star-hint leaderboard-message" id="leaderboard-message" role="status"></p>
+    <div class="endless-actions">
+      <button class="btn btn-secondary" id="btn-leaderboard-refresh" type="button" data-i18n="leaderboardRefresh">Обновить</button>
+      <button class="btn btn-primary" id="btn-leaderboard-close" type="button" data-i18n="close">Закрыть</button>
     </div>
   </div>
 </div>
 
 <script async src="https://cdn.jsdelivr.net/npm/@gemspace/gem-bridge-sdk@1.1.0/index.global.js" integrity="sha384-6sIzxZOY0zcCTVvOY+3xXp0jrq1/aQwovaJx8v/BNr4hOTJqSK/dJxxWL/8J6hcR" crossorigin="anonymous" onload="if(window.initGemSpaceBridge) window.initGemSpaceBridge()"></script>
 <script src="loader.js?v=20261108"></script>
-<script src="game.js?v=20261217a" onerror="window.GardenLoader.showBootError()"></script>
+<script src="game.js?v=20261217d" onerror="window.GardenLoader.showBootError()"></script>
 </body>
 </html>

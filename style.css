@@ -454,6 +454,69 @@ button {
 .endless-actions { display: grid; gap: 10px; }
 .endless-actions .btn { width: 100%; padding: 12px 16px; font-size: 17px; }
 .endless-actions .btn:disabled { opacity: .5; cursor: default; }
+.endless-actions .btn.hidden { display: none; }
+
+/* Таблица рекордов бесконечного режима */
+.leaderboard-card { width: min(94vw, 420px); }
+.leaderboard-note { margin: -4px 0 10px; color: var(--text-soft); font-size: 12px; font-weight: 700; line-height: 1.35; }
+.leaderboard-list {
+  background: #fff;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
+  max-height: 46vh;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  padding: 4px 0;
+}
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 64px 62px;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+.leaderboard-row span:nth-child(3), .leaderboard-row span:nth-child(4) { text-align: right; }
+.leaderboard-head {
+  color: var(--text-soft);
+  font-size: 10px;
+  text-transform: uppercase;
+  border-bottom: 1px solid #eee6d2;
+}
+.leaderboard-row.you { background: #fff3c4; }
+.leaderboard-row .lb-rank { font-weight: 900; color: #a65b08; }
+.leaderboard-row .lb-nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard-personal { margin: 0 0 4px; }
+.leaderboard-message { margin: 4px 0 14px; }
+.leaderboard-message.error { color: #b23c2a; }
+.leaderboard-submit {
+  background: #fff;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
+  padding: 10px 12px;
+  margin: 0 0 14px;
+  text-align: left;
+}
+.leaderboard-submit-title { margin: 0 0 8px; font-size: 14px; font-weight: 800; }
+.leaderboard-nick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.leaderboard-nick-input {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #d9cfb4;
+  background: #fffdf6;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+}
+.leaderboard-nick-input:focus { outline: 3px solid #426326; outline-offset: 1px; }
+.leaderboard-send.btn { width: auto; padding: 10px 14px; font-size: 15px; flex: 1 1 auto; white-space: nowrap; }
+.leaderboard-status { margin: 8px 0 0; min-height: 1.2em; }
+.leaderboard-status.error { color: #b23c2a; }
+.leaderboard-status.sent { color: var(--grass-dark); }
 
 /* =========================================================
    ИГРОВОЙ ЭКРАН / HUD
