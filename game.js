@@ -1156,6 +1156,7 @@ async function restoreHostProgress() {
     return;
   }
   progress = restored;
+  applyGemProfileNickname(gemProfileNickname);
   saveProgress(progress);
   Sound.on = progress.soundOn;
   updateSoundButtons();
@@ -1320,6 +1321,42 @@ let appShellReady = false;
 let bridgeReadyStarted = false;
 let bridgeReadyAttempts = 0;
 const BRIDGE_READY_MAX_ATTEMPTS = 5;
+// Ник из профиля Gem Space: подставляется, пока игрок не выбрал свой.
+let gemProfileNickname = '';
+
+function applyGemProfileNickname(nickname) {
+  gemProfileNickname = normalizeLeaderboardNickname(nickname);
+  if (!gemProfileNickname || progress.leaderboardNickname) return false;
+  progress.leaderboardNickname = gemProfileNickname;
+  saveProgress(progress);
+  const input = $('leaderboard-nickname');
+  if (input && !String(input.value || '').trim()) input.value = gemProfileNickname;
+  // Если забег уже завершён и результат ждёт отправки, отправляем его с новым именем.
+  if (Leaderboard.run && Leaderboard.status.state === 'idle' && Leaderboard.run.score > 0) {
+    Leaderboard.submit();
+  }
+  return true;
+}
+
+async function loadGemProfileNickname() {
+  const profile = window.GemSpaceBridge?.bridge?.profile;
+  if (typeof profile?.get !== 'function') return '';
+  try {
+    const response = await profile.get();
+    const user = response?.user;
+    // Берём отображаемое имя, а если оно не подходит под формат ника — username.
+    for (const candidate of [user?.displayName, user?.username]) {
+      const nickname = normalizeLeaderboardNickname(candidate);
+      if (nickname) {
+        applyGemProfileNickname(nickname);
+        return nickname;
+      }
+    }
+  } catch (e) {
+    console.warn('Gem Space Bridge: не удалось получить профиль', e);
+  }
+  return '';
+}
 
 async function initGemSpaceBridge() {
   const app = window.GemSpaceBridge?.bridge?.app;
@@ -1331,6 +1368,7 @@ async function initGemSpaceBridge() {
   try {
       await app.ready();
       console.log('Gem Space Bridge: приложение готово');
+      loadGemProfileNickname();
   } catch (e) {
     // Gem Space считает мини-апп незагруженным, если app.ready() не прошёл,
     // поэтому несколько раз пробуем снова, пока хост не будет готов.
