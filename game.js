@@ -851,7 +851,88 @@ LEVELS.push(
   { id: 40, title: 'Уровень 40', theme: 'winter', moves: 38,
     shape: SHAPES.rounded, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4]],
     goals: [{"type":"flower","amount":12},{"type":"cage","amount":3},{"type":"ice","amount":4}], obstacles: {"cages":[[3,3],[2,5],[6,4]],"ice":[[3,2],[4,4],[5,2],[1,3]]},
-    starThresholds: [2000, 7150, 10050] }
+    starThresholds: [2000, 7150, 10050] },
+  // Frost Garden, вторая половина: уровни 41–60.
+  { id: 41, title: 'Уровень 41', theme: 'winter', moves: 36,
+    shape: SHAPES.rounded, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5]],
+    goals: [{"type":"flower","amount":10},{"type":"collect","gem":"apple","amount":24}], obstacles: {},
+    starThresholds: [2000, 7500, 10500] },
+  { id: 42, title: 'Уровень 42', theme: 'winter', moves: 36,
+    shape: SHAPES.cross, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5]],
+    goals: [{"type":"flower","amount":10},{"type":"ice","amount":4}], obstacles: {"ice":[[3,3],[4,4],[2,2],[5,5]]},
+    starThresholds: [2000, 7850, 10950] },
+  { id: 43, title: 'Уровень 43', theme: 'winter', moves: 38,
+    shape: SHAPES.hourglass, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4]],
+    goals: [{"type":"flower","amount":12},{"type":"collect","gem":"berry","amount":26}], obstacles: {},
+    starThresholds: [2000, 8200, 11400] },
+  { id: 44, title: 'Уровень 44', theme: 'winter', moves: 38,
+    shape: SHAPES.arrow, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4]],
+    goals: [{"type":"flower","amount":12},{"type":"cage","amount":4}], obstacles: {"cages":[[3,3],[4,4],[2,2],[5,5]]},
+    starThresholds: [2000, 8550, 11850] },
+  { id: 45, title: 'Уровень 45', theme: 'winter', moves: 38,
+    shape: SHAPES.diamond, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4]],
+    goals: [{"type":"flower","amount":12},{"type":"score","amount":12000}], obstacles: {},
+    starThresholds: [2000, 8900, 12300] },
+  { id: 46, title: 'Уровень 46', theme: 'winter', moves: 38,
+    shape: SHAPES.pyramid, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4]],
+    goals: [{"type":"flower","amount":12},{"type":"ice","amount":5}], obstacles: {"ice":[[3,2],[3,4],[4,3],[2,5],[5,2]]},
+    starThresholds: [2000, 9250, 12750] },
+  { id: 47, title: 'Уровень 47', theme: 'winter', moves: 38,
+    shape: SHAPES.flower, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[2,5],[5,2],[5,5]],
+    goals: [{"type":"flower","amount":12},{"type":"collect","gem":"cucumber","amount":28}], obstacles: {},
+    starThresholds: [2000, 9600, 13200] },
+  { id: 48, title: 'Уровень 48', theme: 'winter', moves: 38,
+    shape: SHAPES.ring, flowerbeds: [[1,3],[1,4],[2,2],[2,3],[2,4],[5,2],[5,3],[5,4],[6,3],[6,4]],
+    goals: [{"type":"flower","amount":10},{"type":"ice","amount":5}], obstacles: {"ice":[[1,3],[2,2],[2,3],[5,3],[5,4]]},
+    starThresholds: [2000, 9950, 13650] },
+  { id: 49, title: 'Уровень 49', theme: 'winter', moves: 39,
+    shape: SHAPES.bigring, flowerbeds: [[0,2],[0,3],[0,4],[0,5],[1,2],[1,5],[6,2],[6,5],[7,3],[7,4]],
+    goals: [{"type":"flower","amount":10},{"type":"collect","gem":"eggplant","amount":26},{"type":"score","amount":11000}], obstacles: {},
+    starThresholds: [2000, 10300, 14100] },
+  { id: 50, title: 'Уровень 50', theme: 'winter', moves: 40,
+    shape: SHAPES.openfield, flowerbeds: [[3,1],[3,2],[4,1],[4,2],[3,5],[3,6],[4,5],[4,6],[2,3],[2,4]],
+    goals: [{"type":"flower","amount":10},{"type":"cage","amount":5}], obstacles: {"cages":[[2,3,3],[2,4],[3,1],[4,6],[3,5]]},
+    starThresholds: [2000, 10650, 14550] },
+  { id: 51, title: 'Уровень 51', theme: 'winter', moves: 40,
+    shape: SHAPES.rounded, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4]],
+    goals: [{"type":"flower","amount":12},{"type":"ice","amount":6}], obstacles: {"ice":[[3,2],[3,4],[4,3],[2,5],[5,2],[1,3]]},
+    starThresholds: [2000, 11000, 15000] },
+  { id: 52, title: 'Уровень 52', theme: 'winter', moves: 40,
+    shape: SHAPES.cross, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4]],
+    goals: [{"type":"flower","amount":12},{"type":"collect","gem":"corn","amount":28},{"type":"score","amount":12500}], obstacles: {},
+    starThresholds: [2000, 11350, 15450] },
+  { id: 53, title: 'Уровень 53', theme: 'winter', moves: 40,
+    shape: SHAPES.diamond, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4],[2,1],[2,6]],
+    goals: [{"type":"flower","amount":14},{"type":"cage","amount":5}], obstacles: {"cages":[[1,3,3],[6,4],[2,1],[2,6],[4,3]]},
+    starThresholds: [2000, 11700, 15900] },
+  { id: 54, title: 'Уровень 54', theme: 'winter', moves: 40,
+    shape: SHAPES.hourglass, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4],[0,3],[0,4]],
+    goals: [{"type":"flower","amount":14},{"type":"ice","amount":6}], obstacles: {"ice":[[3,2],[3,4],[4,2],[4,4],[0,3],[0,4]]},
+    starThresholds: [2000, 12050, 16350] },
+  { id: 55, title: 'Уровень 55', theme: 'winter', moves: 40,
+    shape: SHAPES.arrow, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4],[1,2],[1,5]],
+    goals: [{"type":"flower","amount":14},{"type":"collect","gem":"berry","amount":28}], obstacles: {},
+    starThresholds: [2000, 12400, 16800] },
+  { id: 56, title: 'Уровень 56', theme: 'winter', moves: 41,
+    shape: SHAPES.flower, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,3],[2,4],[2,5],[5,2],[5,5],[5,3],[5,4]],
+    goals: [{"type":"flower","amount":14},{"type":"cage","amount":5}], obstacles: {"cages":[[3,2],[3,4],[4,3],[2,2],[5,5]]},
+    starThresholds: [2000, 12750, 17250] },
+  { id: 57, title: 'Уровень 57', theme: 'winter', moves: 42,
+    shape: SHAPES.pyramid, flowerbeds: [[3,2],[3,3],[3,4],[4,2],[4,3],[4,4],[2,2],[2,5],[5,2],[5,5],[1,3],[6,4]],
+    goals: [{"type":"flower","amount":12},{"type":"ice","amount":6},{"type":"collect","gem":"apple","amount":28}], obstacles: {"ice":[[3,2],[3,4],[4,2],[4,4],[2,5],[5,2]]},
+    starThresholds: [2000, 13100, 17700] },
+  { id: 58, title: 'Уровень 58', theme: 'winter', moves: 42,
+    shape: SHAPES.ring, flowerbeds: [[1,3],[1,4],[2,2],[2,3],[2,4],[5,2],[5,3],[5,4],[6,3],[6,4],[1,2],[1,5]],
+    goals: [{"type":"flower","amount":12},{"type":"collect","gem":"eggplant","amount":28},{"type":"score","amount":13500}], obstacles: {},
+    starThresholds: [2000, 13450, 18150] },
+  { id: 59, title: 'Уровень 59', theme: 'winter', moves: 42,
+    shape: SHAPES.openfield, flowerbeds: [[3,1],[3,2],[4,1],[4,2],[3,5],[3,6],[4,5],[4,6],[2,3],[2,4],[5,3],[5,4]],
+    goals: [{"type":"flower","amount":12},{"type":"ice","amount":6}], obstacles: {"ice":[[3,1],[3,2],[3,5],[4,6],[5,3],[5,4]]},
+    starThresholds: [2000, 13800, 18600] },
+  { id: 60, title: 'Уровень 60', theme: 'winter', moves: 44,
+    shape: SHAPES.openfield, flowerbeds: [[3,1],[3,2],[4,1],[4,2],[3,5],[3,6],[4,5],[4,6],[2,3],[2,4],[5,3],[5,4],[1,3],[6,4]],
+    goals: [{"type":"flower","amount":14},{"type":"cage","amount":5},{"type":"ice","amount":5}], obstacles: {"cages":[[3,2,3],[4,5],[5,3],[1,3],[6,4]],"ice":[[3,1],[3,5],[4,6],[2,3],[2,4]]},
+    starThresholds: [2000, 14150, 19050] }
 );
 
 // Старые пороги нужны только для восстановления звёзд из сохранений,
@@ -910,6 +991,8 @@ const MAP_PAGE_3_NODE_POSITIONS = [
   { left: 36, top: 14 },
 ];
 const WINTER_MAP_POSITIONS = [[51,93],[56,84],[36,76],[51,68],[74,51],[82,43],[70,35],[30,29],[48,23],[27,17]].map(([left,top]) => ({left,top}));
+// Зеркальная раскладка для чередующихся зимних участков, чтобы страницы отличались.
+const WINTER_MAP_POSITIONS_MIRRORED = WINTER_MAP_POSITIONS.map(({ left, top }) => ({ left: 100 - left, top }));
 let currentMapPage = 0;
 
 const MAP_PAGE_BACKGROUNDS = [
@@ -1544,9 +1627,27 @@ function fitLevelMap() {
   container.style.setProperty('--map-node-size', `${Math.max(36, Math.min(46, 941 * scale * 0.13))}px`);
 }
 
-// Последняя страница карты — зимний участок с бесконечным садом.
+// Последняя страница карты — финал зимнего участка с бесконечным садом.
 function lastMapPage() {
   return Math.max(0, Math.ceil(LEVELS.length / MAP_NODE_POSITIONS.length) - 1);
+}
+
+// Первая страница зимнего участка (уровни с theme: 'winter').
+function firstWinterMapPage() {
+  const index = LEVELS.findIndex((level) => level.theme === 'winter');
+  return index < 0 ? -1 : Math.floor(index / MAP_NODE_POSITIONS.length);
+}
+
+function mapPageBackground(page) {
+  return MAP_PAGE_BACKGROUNDS[page] || MAP_PAGE_BACKGROUNDS[MAP_PAGE_BACKGROUNDS.length - 1];
+}
+
+function mapNodePositions(page) {
+  const winterStart = firstWinterMapPage();
+  if (winterStart >= 0 && page >= winterStart) {
+    return (page - winterStart) % 2 === 0 ? WINTER_MAP_POSITIONS : WINTER_MAP_POSITIONS_MIRRORED;
+  }
+  return [MAP_NODE_POSITIONS, MAP_PAGE_NODE_POSITIONS, MAP_PAGE_3_NODE_POSITIONS][page] || MAP_PAGE_3_NODE_POSITIONS;
 }
 
 function normalizeMapPage(page) {
@@ -1573,11 +1674,11 @@ function renderLevelMap() {
   const pageSize = MAP_NODE_POSITIONS.length;
   const mapPages = Math.max(1, Math.ceil(LEVELS.length / pageSize));
   rememberMapPage(currentMapPage);
-  const background = MAP_PAGE_BACKGROUNDS[currentMapPage] || MAP_PAGE_BACKGROUNDS[MAP_PAGE_BACKGROUNDS.length - 1];
+  const background = mapPageBackground(currentMapPage);
   $('map-page-label').textContent = t('area', { current: currentMapPage + 1, total: mapPages });
   updateEndlessEntry();
   renderMapBoosters();
-  container.classList.toggle('winter-map', currentMapPage === lastMapPage());
+  container.classList.toggle('winter-map', firstWinterMapPage() >= 0 && currentMapPage >= firstWinterMapPage());
   $('btn-map-prev').disabled = currentMapPage === 0;
   $('btn-map-next').disabled = currentMapPage >= mapPages - 1;
 
@@ -1605,7 +1706,7 @@ function renderLevelMap() {
     const page = Math.floor(index / pageSize);
     if (page !== currentMapPage) return;
     const pageIndex = index % pageSize;
-    const positions = [MAP_NODE_POSITIONS, MAP_PAGE_NODE_POSITIONS, MAP_PAGE_3_NODE_POSITIONS, WINTER_MAP_POSITIONS][page] || MAP_PAGE_3_NODE_POSITIONS;
+    const positions = mapNodePositions(page);
     const pos = positions[pageIndex];
     const node = document.createElement('button');
     const locked = level.id > progress.unlockedLevel;
@@ -1638,7 +1739,7 @@ function renderLevelMap() {
 
     container.appendChild(node);
   });
-  // Ледяная пещера у финиша зимнего участка ведёт в бесконечный сад.
+  // Ледяная пещера на последней странице зимнего участка ведёт в бесконечный сад.
   if (currentMapPage === lastMapPage()) {
     const endless = document.createElement('button');
     endless.id = 'btn-endless-mode';
@@ -5098,7 +5199,7 @@ const STARTUP_IMAGES = [
 ];
 
 function startupImages() {
-  return [...STARTUP_IMAGES, MAP_PAGE_BACKGROUNDS[normalizeMapPage(currentMapPage)]];
+  return [...STARTUP_IMAGES, mapPageBackground(normalizeMapPage(currentMapPage))];
 }
 
 async function init() {
