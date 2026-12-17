@@ -26,7 +26,7 @@
   @media (prefers-reduced-motion: reduce) { #loading-fill { transition: none; } }
 </style>
 <link rel="preload" href="assets/fonts/baloo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261217d">
+<link rel="stylesheet" href="style.css?v=20261217e">
 </head>
 <body class="is-loading">
 
@@ -326,6 +326,19 @@
   </div>
 </div>
 
+<div class="modal-overlay hidden" id="modal-endless-choice" role="dialog" aria-modal="true" aria-labelledby="endless-choice-title">
+  <div class="modal-card">
+    <div class="endless-emblem" aria-hidden="true">∞</div>
+    <h3 class="modal-title" id="endless-choice-title" data-i18n="endlessTitle">Бесконечный сад</h3>
+    <p class="modal-text" id="endless-choice-saved"></p>
+    <div class="endless-actions">
+      <button class="btn btn-primary" id="btn-endless-continue" type="button" data-i18n="endlessResume">Продолжить забег</button>
+      <button class="btn btn-secondary" id="btn-endless-restart" type="button" data-i18n="endlessRestart">Начать заново</button>
+      <button class="btn btn-secondary" id="btn-endless-choice-close" type="button" data-i18n="close">Закрыть</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay hidden" id="modal-endless-result" role="dialog" aria-modal="true" aria-labelledby="endless-result-title">
   <div class="modal-card">
     <div class="endless-emblem" aria-hidden="true">∞</div>
@@ -367,6 +380,6 @@
 
 <script async src="https://cdn.jsdelivr.net/npm/@gemspace/gem-bridge-sdk@1.1.0/index.global.js" integrity="sha384-6sIzxZOY0zcCTVvOY+3xXp0jrq1/aQwovaJx8v/BNr4hOTJqSK/dJxxWL/8J6hcR" crossorigin="anonymous" onload="if(window.initGemSpaceBridge) window.initGemSpaceBridge()"></script>
 <script src="loader.js?v=20261108"></script>
-<script src="game.js?v=20261217d" onerror="window.GardenLoader.showBootError()"></script>
+<script src="game.js?v=20261217e" onerror="window.GardenLoader.showBootError()"></script>
 </body>
 </html>

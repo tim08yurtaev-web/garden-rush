@@ -47,6 +47,8 @@ const TEXT = {
     endlessBest: 'Рекорды: {stages} заданий · {score} очков',
     endlessEnd: 'Забег завершён!', endlessCompleted: 'Заданий выполнено',
     endlessRetry: 'Новый забег', endlessSaveHint: 'Прогресс сохраняется после каждого хода. Можно выйти на карту и продолжить позже.',
+    endlessRestart: 'Начать заново',
+    endlessChoiceHint: 'Сохранённый забег: задание {stage} · {moves} ходов · {score} очков. Продолжить или начать заново?',
     description: 'Garden Rush — весёлая игра «три в ряд» про сад',
     sound: 'Звук', switchLanguage: 'Сменить язык на английский',
     menuSubtitle: 'Собери урожай в три ряда!', play: 'Играть', progress: 'Пройдено уровней: {completed} / {total}',
@@ -156,6 +158,8 @@ const TEXT = {
     endlessBest: 'Records: {stages} tasks · {score} points',
     endlessEnd: 'Run complete!', endlessCompleted: 'Tasks completed',
     endlessRetry: 'New run', endlessSaveHint: 'Progress saves after every move. Return to the map and continue later.',
+    endlessRestart: 'Start over',
+    endlessChoiceHint: 'Saved run: task {stage} · {moves} moves · {score} points. Continue or start over?',
     description: 'Garden Rush — a cheerful garden match-3 game',
     sound: 'Sound', switchLanguage: 'Switch language to Russian',
     menuSubtitle: 'Match fruits and grow your harvest!', play: 'Play', progress: 'Levels completed: {completed} / {total}',
@@ -1425,6 +1429,7 @@ function applyLanguage() {
     if (Board.victoryResult && Board.victoryResult.presented) Board.renderWinSummary();
   }
   if (!$('modal-endless-info').classList.contains('hidden')) Endless.renderInfo();
+  if (!$('modal-endless-choice').classList.contains('hidden')) renderEndlessChoice();
   if (!$('modal-endless-result').classList.contains('hidden')) Endless.renderResult();
   if (!$('modal-leaderboard').classList.contains('hidden')) renderLeaderboard();
 }
@@ -1630,7 +1635,11 @@ function updateEndlessEntry() {
 
 function enterEndlessMode(automatic = false) {
   if (Endless.unlocked() && progress.endlessIntroSeen) {
-    if (!automatic) Endless.start();
+    if (!automatic) {
+      const run = Endless.readRun();
+      if (run) openEndlessChoice(run);
+      else Endless.start(false);
+    }
     return;
   }
   endlessInfoReturnFocus = document.activeElement;
@@ -1652,6 +1661,46 @@ function closeEndlessInfo() {
     : ($('btn-endless-mode') || $('btn-endless-entry'));
   target?.focus({ preventScroll: true });
   endlessInfoReturnFocus = null;
+}
+
+let endlessChoiceReturnFocus = null;
+
+function renderEndlessChoice() {
+  const run = Endless.readRun();
+  $('endless-choice-saved').textContent = run ? t('endlessChoiceHint', {
+    stage: run.stage, moves: run.moves, score: formatNumber(run.score),
+  }) : '';
+}
+
+function openEndlessChoice(run) {
+  endlessChoiceReturnFocus = document.activeElement;
+  $('endless-choice-saved').textContent = t('endlessChoiceHint', {
+    stage: run.stage, moves: run.moves, score: formatNumber(run.score),
+  });
+  $('modal-endless-choice').classList.remove('hidden');
+  $('btn-endless-continue').focus({ preventScroll: true });
+}
+
+function closeEndlessChoice() {
+  $('modal-endless-choice').classList.add('hidden');
+  const target = endlessChoiceReturnFocus && typeof document.contains === 'function' &&
+    document.contains(endlessChoiceReturnFocus) && endlessChoiceReturnFocus.offsetParent !== null
+    ? endlessChoiceReturnFocus
+    : ($('btn-endless-mode') || $('btn-endless-entry'));
+  target?.focus?.({ preventScroll: true });
+  endlessChoiceReturnFocus = null;
+}
+
+function continueEndlessRun() {
+  $('modal-endless-choice').classList.add('hidden');
+  endlessChoiceReturnFocus = null;
+  Endless.start(true);
+}
+
+function restartEndlessRun() {
+  $('modal-endless-choice').classList.add('hidden');
+  endlessChoiceReturnFocus = null;
+  Endless.start(false);
 }
 
 let boosterChoiceReturnFocus = null;
@@ -2034,7 +2083,7 @@ const Endless = {
     const run = resume ? this.readRun() : null;
     const level = run ? this.level(run.stage, null, run.shape || 'rounded') : this.level(1);
     if (run) level.goals = run.goals.map(goal => ({ ...goal }));
-    ['modal-endless-info', 'modal-endless-result', 'modal-win', 'modal-lose', 'modal-level-info']
+    ['modal-endless-info', 'modal-endless-choice', 'modal-endless-result', 'modal-win', 'modal-lose', 'modal-level-info']
       .forEach(id => $(id).classList.add('hidden'));
     showScreen('screen-game');
     Board.start(level, run);
@@ -4895,6 +4944,16 @@ function bindGlobalUI() {
     }
   });
   $('btn-endless-play').addEventListener('click', () => Endless.start());
+  $('btn-endless-continue').addEventListener('click', () => { Sound.play('tap'); continueEndlessRun(); });
+  $('btn-endless-restart').addEventListener('click', () => { Sound.play('tap'); restartEndlessRun(); });
+  $('btn-endless-choice-close').addEventListener('click', closeEndlessChoice);
+  $('modal-endless-choice').addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) closeEndlessChoice();
+  });
+  $('modal-endless-choice').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { closeEndlessChoice(); return; }
+    trapModalFocus(event, 'modal-endless-choice');
+  });
   $('btn-leaderboard-info').addEventListener('click', () => { Sound.play('tap'); openLeaderboard(); });
   $('btn-leaderboard-open').addEventListener('click', () => { Sound.play('tap'); openLeaderboard(); });
   $('btn-leaderboard-close').addEventListener('click', closeLeaderboard);
