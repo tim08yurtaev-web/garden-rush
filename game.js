@@ -991,8 +991,10 @@ const MAP_PAGE_3_NODE_POSITIONS = [
   { left: 36, top: 14 },
 ];
 const WINTER_MAP_POSITIONS = [[51,93],[56,84],[36,76],[51,68],[74,51],[82,43],[70,35],[30,29],[48,23],[27,17]].map(([left,top]) => ({left,top}));
-// Зеркальная раскладка для чередующихся зимних участков, чтобы страницы отличались.
-const WINTER_MAP_POSITIONS_MIRRORED = WINTER_MAP_POSITIONS.map(({ left, top }) => ({ left: 100 - left, top }));
+// Раскладки узлов для новых зимних фонов: точки сняты по нарисованным тропинкам map-winter-2/3.
+const WINTER_MAP_POSITIONS_PAGE_4 = [[62.1,93],[53.6,84],[51.9,76],[58,68],[45.6,51],[31.8,43],[23.7,35],[30.1,29],[57.6,23],[56.1,17]].map(([left,top]) => ({left,top}));
+const WINTER_MAP_POSITIONS_PAGE_5 = [[53.5,93],[58.4,84],[49.1,76],[46.9,68],[74.2,51],[82.5,43],[73.1,35],[37.6,29],[44,23],[27.5,18.5]].map(([left,top]) => ({left,top}));
+const WINTER_MAP_POSITIONS_BY_OFFSET = [WINTER_MAP_POSITIONS, WINTER_MAP_POSITIONS_PAGE_4, WINTER_MAP_POSITIONS_PAGE_5];
 let currentMapPage = 0;
 
 const MAP_PAGE_BACKGROUNDS = [
@@ -1647,7 +1649,7 @@ function mapPageBackground(page) {
 function mapNodePositions(page) {
   const winterStart = firstWinterMapPage();
   if (winterStart >= 0 && page >= winterStart) {
-    return (page - winterStart) % 2 === 0 ? WINTER_MAP_POSITIONS : WINTER_MAP_POSITIONS_MIRRORED;
+    return WINTER_MAP_POSITIONS_BY_OFFSET[page - winterStart] || WINTER_MAP_POSITIONS;
   }
   return [MAP_NODE_POSITIONS, MAP_PAGE_NODE_POSITIONS, MAP_PAGE_3_NODE_POSITIONS][page] || MAP_PAGE_3_NODE_POSITIONS;
 }
@@ -1747,8 +1749,9 @@ function renderLevelMap() {
     endless.id = 'btn-endless-mode';
     endless.type = 'button';
     endless.className = 'level-node endless-node';
-    endless.style.left = '14%';
-    endless.style.top = '9%';
+    const lastPos = mapNodePositions(currentMapPage)[pageSize - 1];
+    endless.style.left = `${lastPos.left}%`;
+    endless.style.top = `${Math.max(4, lastPos.top - 10)}%`;
     endless.innerHTML = '<svg class="endless-node-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 16C12 9 4 9 4 16S12 23 16 16S28 9 28 16S20 23 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     endless.setAttribute('aria-label', t('endlessTitle'));
     endless.title = t('endlessTitle');
