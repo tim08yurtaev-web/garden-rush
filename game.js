@@ -1000,6 +1000,8 @@ const MAP_PAGE_BACKGROUNDS = [
   'assets/backgrounds/map-bg-2.jpg',
   'assets/backgrounds/map-bg-3.jpg',
   'assets/backgrounds/map-winter.jpg',
+  'assets/backgrounds/map-winter-2.jpg',
+  'assets/backgrounds/map-winter-3.jpg',
 ];
 
 function validateGameConfig() {
