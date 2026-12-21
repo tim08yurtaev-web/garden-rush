@@ -26,7 +26,7 @@
   @media (prefers-reduced-motion: reduce) { #loading-fill { transition: none; } }
 </style>
 <link rel="preload" href="assets/fonts/baloo-2-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20261221b">
+<link rel="stylesheet" href="style.css?v=20261221c">
 </head>
 <body class="is-loading">
 
@@ -221,6 +221,15 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </section>
 
+  <div class="stage-transition hidden" id="endless-stage-transition" aria-hidden="true">
+    <div class="stage-transition-card">
+      <div class="stage-transition-emblem" aria-hidden="true">∞</div>
+      <div class="stage-transition-kicker" id="endless-stage-kicker"></div>
+      <div class="stage-transition-title" id="endless-stage-title"></div>
+      <div class="stage-transition-detail" id="endless-stage-detail"></div>
+    </div>
+  </div>
+
 </div>
 
 <!-- ===================== МОДАЛЬНЫЕ ОКНА ===================== -->
@@ -251,13 +260,17 @@
     <p class="star-hint" id="win-star-hint"></p>
     <p class="win-booster-hint hidden" id="win-booster-hint"></p>
     <div class="win-breakdown">
-      <div><span data-i18n="baseScore">За игру</span><b id="win-base-score">0</b></div>
-      <div><span data-i18n="specialBonus">Финальные усилители</span><b id="win-special-bonus">+0</b></div>
-      <div><span id="win-move-bonus-label">Бонус за ходы</span><b id="win-move-bonus">+0</b></div>
+      <div class="win-breakdown-row"><span class="wb-icon" aria-hidden="true">🎮</span><span data-i18n="baseScore">За игру</span><b id="win-base-score">0</b></div>
+      <div class="win-breakdown-row"><span class="wb-icon" aria-hidden="true">✨</span><span data-i18n="specialBonus">Финальные усилители</span><b id="win-special-bonus">+0</b></div>
+      <div class="win-breakdown-row"><span class="wb-icon" aria-hidden="true">👣</span><span id="win-move-bonus-label">Бонус за ходы</span><b id="win-move-bonus">+0</b></div>
     </div>
-    <div class="modal-stats">
-      <div class="modal-stat"><span data-i18n="points">Очки</span><b id="win-score">0</b></div>
-      <div class="modal-stat"><span data-i18n="movesLeft">Осталось ходов</span><b id="win-moves">0</b></div>
+    <div class="win-total">
+      <span class="win-total-label" data-i18n="winTotal">Итого</span>
+      <b class="win-total-value" id="win-score">0</b>
+    </div>
+    <div class="win-moves-left">
+      <span data-i18n="movesLeft">Осталось ходов</span>
+      <b id="win-moves">0</b>
     </div>
     <p class="win-best-record" id="win-best-record"></p>
     <button class="btn btn-primary" id="btn-win-next" data-i18n="next">Далее</button>
@@ -385,6 +398,6 @@
 
 <script async src="https://cdn.jsdelivr.net/npm/@gemspace/gem-bridge-sdk@1.1.0/index.global.js" integrity="sha384-6sIzxZOY0zcCTVvOY+3xXp0jrq1/aQwovaJx8v/BNr4hOTJqSK/dJxxWL/8J6hcR" crossorigin="anonymous" onload="if(window.initGemSpaceBridge) window.initGemSpaceBridge()"></script>
 <script src="loader.js?v=20261108"></script>
-<script src="game.js?v=20261221b" onerror="window.GardenLoader.showBootError()"></script>
+<script src="game.js?v=20261221c" onerror="window.GardenLoader.showBootError()"></script>
 </body>
 </html>

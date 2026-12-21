@@ -42,6 +42,7 @@ const TEXT = {
     endlessLocked: 'Доступно с 10-го уровня.',
     endlessStart: 'Начать забег', endlessResume: 'Продолжить забег',
     endlessStage: '∞ ЗАДАНИЕ {stage}', endlessAdvance: 'Задание выполнено! +{moves} ходов',
+    endlessStageTransitionKicker: 'Задание {stage}', endlessStageTransitionTitle: 'Новое поле!',
     endlessHud: 'Выполнено: {stages} · За задание +{reward} ходов',
     endlessSaved: 'Сохранено: задание {stage} · {moves} ходов · {score} очков',
     endlessBest: 'Рекорды: {stages} заданий · {score} очков',
@@ -54,7 +55,7 @@ const TEXT = {
     menuSubtitle: 'Собери урожай в три ряда!', play: 'Играть', progress: 'Пройдено уровней: {completed} / {total}',
     mapHome: 'В меню', mapTitle: 'Карта сада', mapPages: 'Переключение участка карты', previousArea: 'Предыдущий участок', nextArea: 'Следующий участок', area: 'Участок {current} из {total}',
     back: 'Назад', moves: 'Ходы', score: 'Очки',
-    winTitle: 'Уровень пройден!', points: 'Очки', movesLeft: 'Осталось ходов', next: 'Далее',
+    winTitle: 'Уровень пройден!', winTotal: 'Итого', points: 'Очки', movesLeft: 'Осталось ходов', next: 'Далее',
     boosters: 'Предметы', boosterShovel: 'Лопата', boosterRake: 'Грабли', boosterHammer: 'Молот', boosterWatering: 'Лейка',
     boosterEmpty: 'Заряды закончились', boosterSelect: 'Выбери клетку для предмета «{name}»', boosterCancel: 'Предмет отменён',
     boosterWait: 'Дождись окончания хода', boosterTutorial: 'В обучении предметы недоступны',
@@ -107,6 +108,7 @@ const TEXT = {
     nextStar2: '2 звезды — {score} итоговых очков',
     nextStar3: '3 звезды — {score} итоговых очков',
     starRules: '★ Победа · ★★ {second} · ★★★ {third}',
+    starBadgeWin: 'Победа',
     moveBonusRule: '+{points} очков за каждый оставшийся ход',
     finaleTitle: 'Урожай собран!', finaleSkip: 'Нажми, чтобы перейти к результату',
     finaleSpecials: 'Срабатывают оставшиеся усилители', finaleMoves: 'Бонус за ходы: +{score}',
@@ -154,6 +156,7 @@ const TEXT = {
     endlessLocked: 'Unlocked from level 10.',
     endlessStart: 'Start run', endlessResume: 'Continue run',
     endlessStage: '∞ TASK {stage}', endlessAdvance: 'Task complete! +{moves} moves',
+    endlessStageTransitionKicker: 'Task {stage}', endlessStageTransitionTitle: 'A new board!',
     endlessHud: 'Completed: {stages} · +{reward} moves per task',
     endlessSaved: 'Saved: task {stage} · {moves} moves · {score} points',
     endlessBest: 'Records: {stages} tasks · {score} points',
@@ -166,7 +169,7 @@ const TEXT = {
     menuSubtitle: 'Match fruits and grow your harvest!', play: 'Play', progress: 'Levels completed: {completed} / {total}',
     mapHome: 'Main menu', mapTitle: 'Garden Map', mapPages: 'Map area navigation', previousArea: 'Previous area', nextArea: 'Next area', area: 'Area {current} of {total}',
     back: 'Back', moves: 'Moves', score: 'Score',
-    winTitle: 'Level complete!', points: 'Points', movesLeft: 'Moves left', next: 'Continue',
+    winTitle: 'Level complete!', winTotal: 'Total', points: 'Points', movesLeft: 'Moves left', next: 'Continue',
     boosters: 'Power-ups', boosterShovel: 'Shovel', boosterRake: 'Rake', boosterHammer: 'Hammer', boosterWatering: 'Watering can',
     boosterEmpty: 'No charges left', boosterSelect: 'Pick a tile for {name}', boosterCancel: 'Power-up cancelled',
     boosterWait: 'Wait for the move to finish', boosterTutorial: 'Power-ups are unavailable during the tutorial',
@@ -219,6 +222,7 @@ const TEXT = {
     nextStar2: '2 stars: {score} total points',
     nextStar3: '3 stars: {score} total points',
     starRules: '★ Victory · ★★ {second} · ★★★ {third}',
+    starBadgeWin: 'Victory',
     moveBonusRule: '+{points} points for each remaining move',
     finaleTitle: 'Harvest complete!', finaleSkip: 'Tap to see your result',
     finaleSpecials: 'Activating remaining power-ups', finaleMoves: 'Move bonus: +{score}',
@@ -1001,6 +1005,7 @@ const WINTER_MAP_POSITIONS_BY_OFFSET = [WINTER_MAP_POSITIONS, WINTER_MAP_POSITIO
 // Вход в бесконечный сад — в центре светящейся пещеры на последней странице.
 const ENDLESS_NODE_POSITION = { left: 29.5, top: 11 };
 let currentMapPage = 0;
+let mapPageDirection = 0;
 
 const MAP_PAGE_BACKGROUNDS = [
   'assets/backgrounds/map-bg.jpg',
@@ -1672,7 +1677,9 @@ function rememberMapPage(page) {
 }
 
 function setMapPage(page) {
-  rememberMapPage(page);
+  const next = normalizeMapPage(page);
+  mapPageDirection = next === currentMapPage ? 0 : next > currentMapPage ? 1 : -1;
+  rememberMapPage(next);
   renderLevelMap();
   fitLevelMap();
 }
@@ -1684,6 +1691,12 @@ function renderLevelMap() {
   const mapPages = Math.max(1, Math.ceil(LEVELS.length / pageSize));
   rememberMapPage(currentMapPage);
   const background = mapPageBackground(currentMapPage);
+  $('map-viewport')?.style.setProperty('--map-bg', `url('${background}')`);
+  const direction = mapPageDirection;
+  mapPageDirection = 0;
+  container.classList.remove('map-page-enter-left', 'map-page-enter-right', 'map-page-fade');
+  void container.offsetWidth;
+  container.classList.add(direction > 0 ? 'map-page-enter-right' : direction < 0 ? 'map-page-enter-left' : 'map-page-fade');
   $('map-page-label').textContent = t('area', { current: currentMapPage + 1, total: mapPages });
   updateEndlessEntry();
   renderMapBoosters();
@@ -1726,6 +1739,7 @@ function renderLevelMap() {
     node.setAttribute('aria-disabled', String(locked));
     node.style.left = pos.left + '%';
     node.style.top = pos.top + '%';
+    node.style.setProperty('--node-i', String(pageIndex));
     node.innerHTML = locked ? '🔒' : String(level.id);
 
     if (completed) {
@@ -1756,7 +1770,13 @@ function renderLevelMap() {
     endless.className = 'level-node endless-node';
     endless.style.left = `${ENDLESS_NODE_POSITION.left}%`;
     endless.style.top = `${ENDLESS_NODE_POSITION.top}%`;
+    endless.style.setProperty('--node-i', '10');
     endless.innerHTML = '<svg class="endless-node-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 16C12 9 4 9 4 16S12 23 16 16S28 9 28 16S20 23 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const endlessLabel = document.createElement('span');
+    endlessLabel.className = 'endless-node-label';
+    endlessLabel.setAttribute('aria-hidden', 'true');
+    endlessLabel.textContent = t('endlessTitle');
+    endless.appendChild(endlessLabel);
     endless.setAttribute('aria-label', t('endlessTitle'));
     endless.title = t('endlessTitle');
     endless.addEventListener('click', () => {
@@ -2341,9 +2361,11 @@ const Endless = {
       const reward = this.grantBoosterReward(completedStage);
       this.startStage(completedStage + 1);
       Sound.play('win');
-      showToast(reward
+      const advanceText = reward
         ? t('endlessAdvanceWithBooster', { moves: gained, name: boosterName(reward) })
-        : t('endlessAdvance', { moves: gained }), reward ? 2600 : 2200);
+        : t('endlessAdvance', { moves: gained });
+      playEndlessStageTransition(completedStage + 1, advanceText);
+      showToast(advanceText, reward ? 2600 : 2200);
     }
     if (Board.moves <= 0) { this.finish(); return; }
     this.save();
@@ -2390,6 +2412,29 @@ const Endless = {
 };
 
 /* ---------- ТАБЛИЦА РЕКОРДОВ (бесконечный режим) ---------- */
+
+let endlessStageTransitionTimer = null;
+function playEndlessStageTransition(stage, detail) {
+  const el = $('endless-stage-transition');
+  if (!el) return;
+  const kicker = $('endless-stage-kicker');
+  const title = $('endless-stage-title');
+  const detailEl = $('endless-stage-detail');
+  if (kicker) kicker.textContent = t('endlessStageTransitionKicker', { stage });
+  if (title) title.textContent = t('endlessStageTransitionTitle');
+  if (detailEl) detailEl.textContent = detail || '';
+  clearTimeout(endlessStageTransitionTimer);
+  el.classList.remove('hidden', 'leaving', 'show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  endlessStageTransitionTimer = setTimeout(() => {
+    el.classList.add('leaving');
+    endlessStageTransitionTimer = setTimeout(() => {
+      el.classList.add('hidden');
+      el.classList.remove('show', 'leaving');
+    }, 420);
+  }, 1450);
+}
 
 function ensureLeaderboardId() {
   if (LEADERBOARD_DEVICE_RE.test(progress.leaderboardId || '')) return progress.leaderboardId;
@@ -2553,17 +2598,30 @@ function renderLeaderboard() {
   list.innerHTML = '';
   personal.textContent = '';
   message.classList.remove('error');
+  const showState = (icon, text, isError) => {
+    message.classList.toggle('error', Boolean(isError));
+    message.textContent = text;
+    const state = document.createElement('div');
+    state.className = 'leaderboard-state' + (isError ? ' error' : '');
+    const glyph = document.createElement('span');
+    glyph.className = 'leaderboard-state-icon';
+    glyph.setAttribute('aria-hidden', 'true');
+    glyph.textContent = icon;
+    const caption = document.createElement('span');
+    caption.textContent = text;
+    state.append(glyph, caption);
+    list.appendChild(state);
+  };
   if (view.state === 'loading' || view.state === 'idle') {
-    message.textContent = t('leaderboardLoading');
+    showState('⏳', t('leaderboardLoading'), false);
     return;
   }
   if (view.state === 'error') {
-    message.classList.add('error');
-    message.textContent = t('leaderboardError');
+    showState('📡', t('leaderboardError'), true);
     return;
   }
   if (!view.top.length) {
-    message.textContent = t('leaderboardEmpty');
+    showState('🌱', t('leaderboardEmpty'), false);
   } else {
     message.textContent = '';
     const header = document.createElement('div');
@@ -2576,9 +2634,11 @@ function renderLeaderboard() {
     list.appendChild(header);
     view.top.forEach((entry) => {
       const row = document.createElement('div');
-      row.className = 'leaderboard-row' + (entry.you ? ' you' : '');
+      const rankNumber = Number(entry.rank) || 0;
+      const isTop = rankNumber >= 1 && rankNumber <= 3;
+      row.className = 'leaderboard-row' + (entry.you ? ' you' : (isTop ? ' top-' + rankNumber : ''));
       const rank = document.createElement('span');
-      rank.className = 'lb-rank';
+      rank.className = 'lb-rank' + (isTop ? ' lb-medal lb-medal-' + rankNumber : '');
       rank.textContent = String(entry.rank);
       const nick = document.createElement('span');
       nick.className = 'lb-nick';
@@ -4753,7 +4813,19 @@ const Board = {
       starEl.classList.toggle('filled', i === 0 ? this.allGoalsComplete() : displayedScore >= threshold);
       starEl.title = i === 0 ? t('firstStar') : t(i === 1 ? 'nextStar2' : 'nextStar3', { score: formatNumber(threshold) });
     });
-    $('hud-star-rules').textContent = starRulesDescription(this.level);
+    const rulesEl = $('hud-star-rules');
+    rulesEl.textContent = '';
+    [
+      ['star-rule-1', '★ ' + t('starBadgeWin'), t('firstStar')],
+      ['star-rule-2', '★★ ' + formatNumber(thresholds[1]), t('nextStar2', { score: formatNumber(thresholds[1]) })],
+      ['star-rule-3', '★★★ ' + formatNumber(thresholds[2]), t('nextStar3', { score: formatNumber(thresholds[2]) })],
+    ].forEach(([cls, text, title]) => {
+      const badge = document.createElement('span');
+      badge.className = 'star-rule ' + cls;
+      badge.textContent = text;
+      badge.title = title;
+      rulesEl.appendChild(badge);
+    });
   },
 
   goalProgressText(goal) {
