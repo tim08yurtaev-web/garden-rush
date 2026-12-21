@@ -247,6 +247,14 @@ button {
   font-size: 26px;
 }
 
+.btn-records {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 26px;
+  font-size: 17px;
+}
+
 .menu-progress {
   margin-top: 6px;
   font-size: 15px;

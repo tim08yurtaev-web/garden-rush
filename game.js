@@ -81,6 +81,7 @@ const TEXT = {
     endlessUnlockToast: 'Бесконечный сад откроется на 10-м уровне.',
     leaderboardTitle: 'Лучшие игроки',
     leaderboardOpen: 'Лучшие игроки',
+    menuRecords: 'Рекорды',
     leaderboardRefresh: 'Обновить',
     leaderboardNote: 'Лучший результат каждого игрока в бесконечном режиме.',
     leaderboardLoading: 'Загружаем таблицу…',
@@ -192,6 +193,7 @@ const TEXT = {
     endlessUnlockToast: 'Endless Garden unlocks at level 10.',
     leaderboardTitle: 'Top players',
     leaderboardOpen: 'Top players',
+    menuRecords: 'Records',
     leaderboardRefresh: 'Refresh',
     leaderboardNote: 'Best result of each player in Endless Garden.',
     leaderboardLoading: 'Loading the leaderboard…',
@@ -5101,6 +5103,7 @@ function bindGlobalUI() {
     trapModalFocus(event, 'modal-endless-choice');
   });
   $('btn-leaderboard-info').addEventListener('click', () => { Sound.play('tap'); openLeaderboard(); });
+  $('btn-records-menu').addEventListener('click', () => { Sound.play('tap'); openLeaderboard(); });
   $('btn-leaderboard-open').addEventListener('click', () => { Sound.play('tap'); openLeaderboard(); });
   $('btn-leaderboard-close').addEventListener('click', closeLeaderboard);
   $('btn-leaderboard-refresh').addEventListener('click', () => { Sound.play('tap'); refreshLeaderboard(); });
