@@ -1631,7 +1631,7 @@ function fitLevelMap() {
   const scale = Math.min(viewport.clientWidth / 941, viewport.clientHeight / 1672);
   container.style.width = `${941 * scale}px`;
   container.style.height = `${1672 * scale}px`;
-  container.style.setProperty('--map-node-size', `${Math.max(36, Math.min(46, 941 * scale * 0.13))}px`);
+  container.style.setProperty('--map-node-size', `${Math.max(36, Math.min(56, 941 * scale * 0.13))}px`);
 }
 
 // Последняя страница карты — финал зимнего участка с бесконечным садом.

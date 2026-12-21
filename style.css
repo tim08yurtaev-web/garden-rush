@@ -2023,6 +2023,46 @@ button {
 }
 #screen-map .map-viewport { position: relative; z-index: 1; }
 
+/* Компактная карта: минимум места под интерфейс, чтобы сама карта была крупнее. */
+#screen-map .topbar {
+  padding: 6px 10px 4px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 6px;
+}
+#screen-map .topbar .icon-btn { width: 40px; height: 40px; font-size: 19px; }
+#screen-map .topbar-actions { gap: 6px; }
+#screen-map .topbar-title { padding: 5px 10px; font-size: clamp(15px, 4.4vw, 19px); }
+#screen-map .map-page-switch { margin: 0 auto 4px; padding: 3px 8px; gap: 10px; }
+#screen-map .map-page-arrow { width: 36px; height: 32px; font-size: 23px; }
+#screen-map .map-page-label { min-width: 102px; font-size: 14px; }
+#screen-map .booster-shelf { padding: 4px 12px calc(4px + env(safe-area-inset-bottom)); gap: 8px; }
+#screen-map .shelf-booster.booster-btn,
+#screen-map .shelf-pack.booster-btn { width: 36px; height: 36px; }
+#screen-map .booster-shelf .booster-icon { width: 26px; height: 26px; }
+#screen-map .booster-shelf .booster-pack-star { font-size: 17px; }
+#screen-map .booster-shelf .booster-count { right: -4px; bottom: -4px; min-width: 13px; height: 13px; font-size: 9px; line-height: 13px; }
+
+/* На достаточно широком экране переключатель участков ложится поверх верхнего края карты
+   и не отнимает у неё высоту. На узких телефонах он остаётся отдельной строкой. */
+@media (min-aspect-ratio: 563/1000) {
+  #screen-map.active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  #screen-map .topbar { grid-column: 1; grid-row: 1; }
+  #screen-map .map-viewport { grid-column: 1; grid-row: 2; }
+  #screen-map .booster-shelf { grid-column: 1; grid-row: 3; }
+  #screen-map .map-page-switch {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    justify-self: center;
+    z-index: 3;
+    margin: 4px 0 0;
+  }
+}
+
 
 /* Ненавязчивая подсказка допустимого хода после паузы. */
 .gem.idle-hint { z-index: 5; animation: idle-hint-glow .68s ease-in-out 2; }
